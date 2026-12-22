@@ -1,8 +1,18 @@
-# FlowForge Demo
+# FlowForge
 
-A visual workflow automation builder demo. This is a standalone demo version that works without PostgreSQL or BullMQ - all data is stored in localStorage.
+I built a browser-based workflow editor with an Arabic interface. Connect steps on a React Flow canvas, configure each node and inspect the simulated run log.
 
-![FlowForge Demo](https://placehold.co/800x400/1a1a24/6366f1?text=FlowForge+Demo)
+[Open the four-step demo](https://flowforge-demo.vercel.app/editor/flow-welcome-email) · [Read the simulator](src/lib/mock-executor.ts) · [See the example graph](src/data/mock-flows.ts)
+
+[![The Arabic editor shows a webhook, a JSON transformation, a welcome email and a log step.](editor.png)](https://flowforge-demo.vercel.app/editor/flow-welcome-email)
+
+## What to try
+
+1. Open the welcome email workflow. Follow the connections from the webhook to the log.
+2. Inspect a node and start a simulated run. The simulator can deliberately fail a step. When that happens, the log records the failure and the run stops.
+3. Export a workflow as JSON. Changes saved in the app stay in that browser’s local storage.
+
+The email step is simulated. This demo sends no email and needs no database or background worker.
 
 ## Features
 
