@@ -1,112 +1,242 @@
-/**
- * Mock Database Layer
- * ===================
- * localStorage-based CRUD operations for demo mode
- */
-
+import { z } from 'zod';
+import { workflowFile, normalizeHandles, storedWorkflow } from './workflow-file';
 import type { Flow, Run } from '@/types';
+import { sampleFlows } from '../data/mock-flows';
+import { sampleRuns } from '../data/mock-runs';
 import { generateId } from './utils';
 
 const STORAGE_KEYS = {
-  FLOWS: 'flowforge-demo-flows',
-  RUNS: 'flowforge-demo-runs',
+  flows: 'flowforge-demo-flows',
+  runs: 'flowforge-demo-runs',
 } as const;
+const unavailableWarning =
+  'تعذّر الوصول إلى تخزين المتصفح. تغييرات المكتبة مؤقتة وتُفقد عند إعادة تحميل الصفحة.';
+const corruptWarning =
+  'تعذّرت قراءة بعض بيانات المكتبة. بقيت البيانات الأصلية في المتصفح، وتغييرات هذه الجلسة مؤقتة.';
 
-// ============================================
-// FLOW OPERATIONS
-// ============================================
+const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
+const storedRun = z
+  .object({
+    id: z.string().min(1),
+    flowId: z.string().min(1),
+    flowName: z.string(),
+    status: z.enum(['pending', 'running', 'success', 'completed', 'failed', 'cancelled']),
+    triggerType: z.enum(['manual', 'webhook', 'schedule', 'event']),
+    logs: z.array(
+      z
+        .object({
+          id: z.string(),
+          runId: z.string(),
+          nodeId: z.string(),
+          nodeName: z.string().optional(),
+          level: z.enum(['debug', 'info', 'warn', 'error']),
+          message: z.string(),
+          data: z.unknown(),
+          createdAt: timestamp,
+        })
+        .passthrough(),
+    ),
+    error: z.string().optional(),
+    startedAt: timestamp.optional(),
+    finishedAt: timestamp.optional(),
+    completedAt: timestamp.optional(),
+    durationMs: z.number().finite().optional(),
+    createdAt: timestamp,
+  })
+  .passthrough();
 
-/**
- * Get all flows from localStorage
- */
-export function getFlows(): Flow[] {
-  if (typeof window === 'undefined') return [];
+type LibrarySnapshot = { flows: readonly Flow[]; runs: readonly Run[] };
+type LibraryData = { flows: Flow[] | null; runs: Run[] | null };
+type StoredList<Item> = { raw: string | null; items: Item[] | null; warning?: string };
 
+const libraryListeners = new Set<() => void>();
+let data: LibraryData = { flows: null, runs: null };
+let storedFlows: StoredList<Flow> = { raw: null, items: null };
+let storedRuns: StoredList<Run> = { raw: null, items: null };
+let libraryCache: { data: LibraryData; snapshot: LibrarySnapshot } | undefined;
+let storageWarning: string | null = null;
+
+function readList<Item>(
+  key: string,
+  schema: z.ZodType<Item, z.ZodTypeDef, unknown>,
+  previous: StoredList<Item>,
+): StoredList<Item> {
+  let raw: string | null;
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.FLOWS);
-    return data ? JSON.parse(data) : [];
+    raw = window.localStorage.getItem(key);
   } catch {
-    return [];
+    return { ...previous, warning: unavailableWarning };
   }
+  if (raw === previous.raw) return previous;
+  if (raw === null) return { raw, items: null };
+
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(raw);
+  } catch {
+    return { raw, items: previous.items ?? [], warning: corruptWarning };
+  }
+  if (!Array.isArray(decoded)) return { raw, items: previous.items ?? [], warning: corruptWarning };
+
+  const items = decoded.flatMap((entry: unknown) => {
+    const parsed = schema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+  return { raw, items, warning: items.length < decoded.length ? corruptWarning : undefined };
 }
 
-/**
- * Get a single flow by ID
- */
+function readLibrary(): LibraryData {
+  if (typeof window === 'undefined' || storageWarning) return data;
+
+  const flows = readList<Flow>(STORAGE_KEYS.flows, storedWorkflow, storedFlows);
+  const runs = readList<Run>(STORAGE_KEYS.runs, storedRun, storedRuns);
+  if (storedFlows !== flows || storedRuns !== runs) {
+    storedFlows = flows;
+    storedRuns = runs;
+    data = { flows: flows.items, runs: runs.items };
+  }
+
+  storageWarning = flows.warning ?? runs.warning ?? null;
+  // A snapshot read can discover a failure while React is rendering.
+  if (storageWarning) queueMicrotask(notifyLibrary);
+  return data;
+}
+
+function writeLibrary(changes: Partial<LibraryData>) {
+  if (!storageWarning && typeof window !== 'undefined') {
+    const flows = changes.flows && JSON.stringify(changes.flows);
+    const runs = changes.runs && JSON.stringify(changes.runs);
+    try {
+      if (flows && changes.flows) {
+        window.localStorage.setItem(STORAGE_KEYS.flows, flows);
+        storedFlows = { raw: flows, items: changes.flows };
+      }
+      if (runs && changes.runs) {
+        window.localStorage.setItem(STORAGE_KEYS.runs, runs);
+        storedRuns = { raw: runs, items: changes.runs };
+      }
+    } catch {
+      storageWarning = unavailableWarning;
+    }
+  }
+  data = { ...data, ...changes };
+  notifyLibrary();
+}
+
+function newestRuns({ flows, runs }: LibraryData): Run[] {
+  const flowIds = new Set(flows?.map((flow) => flow.id));
+  const seen = new Set<string>();
+  return (runs ?? [])
+    .filter((run) => flowIds.has(run.flowId))
+    .sort(
+      (a, b) =>
+        Date.parse(b.startedAt ?? b.createdAt) - Date.parse(a.startedAt ?? a.createdAt) ||
+        Date.parse(b.createdAt) - Date.parse(a.createdAt),
+    )
+    .filter((run) => {
+      if (seen.has(run.id)) return false;
+      seen.add(run.id);
+      return true;
+    })
+    .map((run) =>
+      run.status === 'pending' || run.status === 'running' ? { ...run, status: 'cancelled' } : run,
+    );
+}
+
+export function getLibrarySnapshot(): LibrarySnapshot | null {
+  const current = readLibrary();
+  if (current.flows === null && current.runs === null && !storageWarning) return null;
+
+  // Keep the snapshot stable between storage changes for useSyncExternalStore.
+  if (libraryCache?.data !== current) {
+    libraryCache = {
+      data: current,
+      snapshot: structuredClone({ flows: current.flows ?? [], runs: newestRuns(current) }),
+    };
+  }
+  return libraryCache.snapshot;
+}
+
+export function getStorageWarning(): string | null {
+  return storageWarning;
+}
+
+export function subscribeToLibrary(listener: () => void): () => void {
+  const browser = window;
+  function handleStorage(event: StorageEvent) {
+    if (!event.key || event.key === STORAGE_KEYS.flows || event.key === STORAGE_KEYS.runs) listener();
+  }
+  browser.addEventListener('storage', handleStorage);
+  libraryListeners.add(listener);
+  return () => {
+    browser.removeEventListener('storage', handleStorage);
+    libraryListeners.delete(listener);
+  };
+}
+
+function notifyLibrary() {
+  libraryListeners.forEach((listener) => listener());
+}
+
+export function getFlows(): Flow[] {
+  return structuredClone(readLibrary().flows ?? []);
+}
+
 export function getFlow(id: string): Flow | null {
-  const flows = getFlows();
-  return flows.find(f => f.id === id) || null;
+  const stored = readLibrary().flows?.find((flow) => flow.id === id);
+  if (!stored) return null;
+  const flow = structuredClone(stored);
+  return { ...flow, edges: normalizeHandles(flow.nodes, flow.edges) };
 }
 
-/**
- * Create a new flow
- */
 export function createFlow(flow: Omit<Flow, 'id' | 'createdAt' | 'updatedAt'>): Flow {
-  const flows = getFlows();
+  const flows = readLibrary().flows ?? [];
   const now = new Date().toISOString();
-
-  const newFlow: Flow = {
-    ...flow,
-    id: generateId(),
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  flows.push(newFlow);
-  localStorage.setItem(STORAGE_KEYS.FLOWS, JSON.stringify(flows));
-
-  return newFlow;
+  const created = storedWorkflow.parse({ ...flow, id: generateId(), createdAt: now, updatedAt: now });
+  writeLibrary({ flows: [...flows, structuredClone(created)] });
+  return created;
 }
 
-/**
- * Update an existing flow
- */
-export function updateFlow(id: string, updates: Partial<Omit<Flow, 'id' | 'createdAt'>>): Flow | null {
-  const flows = getFlows();
-  const index = flows.findIndex(f => f.id === id);
-
+export function updateFlow(
+  id: string,
+  updates: Partial<Omit<Flow, 'id' | 'createdAt'>>,
+  expectedUpdatedAt?: string,
+): Flow | null {
+  const flows = [...(readLibrary().flows ?? [])];
+  const index = flows.findIndex((flow) => flow.id === id);
   if (index === -1) return null;
+  const previous = flows[index];
+  if (expectedUpdatedAt !== undefined && previous.updatedAt !== expectedUpdatedAt) return null;
 
-  const updatedFlow: Flow = {
-    ...flows[index],
+  const updated = storedWorkflow.parse({
+    ...previous,
     ...updates,
-    updatedAt: new Date().toISOString(),
-  };
-
-  flows[index] = updatedFlow;
-  localStorage.setItem(STORAGE_KEYS.FLOWS, JSON.stringify(flows));
-
-  return updatedFlow;
+    id: previous.id,
+    createdAt: previous.createdAt,
+    updatedAt: new Date(Math.max(Date.now(), Date.parse(previous.updatedAt) + 1)).toISOString(),
+  });
+  flows[index] = structuredClone(updated);
+  writeLibrary({ flows });
+  return updated;
 }
 
-/**
- * Delete a flow
- */
-export function deleteFlow(id: string): boolean {
-  const flows = getFlows();
-  const filtered = flows.filter(f => f.id !== id);
+export function deleteFlow(id: string, expectedUpdatedAt?: string): boolean {
+  const current = readLibrary();
+  const target = current.flows?.find((flow) => flow.id === id);
+  if (!target || (expectedUpdatedAt !== undefined && expectedUpdatedAt !== target.updatedAt))
+    return false;
+  const flows = current.flows?.filter((flow) => flow.id !== id);
+  if (!flows || flows.length === current.flows?.length) return false;
 
-  if (filtered.length === flows.length) return false;
-
-  localStorage.setItem(STORAGE_KEYS.FLOWS, JSON.stringify(filtered));
-
-  // Also delete associated runs
-  const runs = getRuns();
-  const filteredRuns = runs.filter(r => r.flowId !== id);
-  localStorage.setItem(STORAGE_KEYS.RUNS, JSON.stringify(filteredRuns));
-
+  writeLibrary({ flows, runs: (current.runs ?? []).filter((run) => run.flowId !== id) });
   return true;
 }
 
-/**
- * Duplicate a flow
- */
 export function duplicateFlow(id: string): Flow | null {
   const flow = getFlow(id);
   if (!flow) return null;
-
   return createFlow({
-    name: `${flow.name} (Copy)`,
+    name: `${flow.name} (نسخة)`,
     description: flow.description,
     nodes: flow.nodes,
     edges: flow.edges,
@@ -115,199 +245,68 @@ export function duplicateFlow(id: string): Flow | null {
   });
 }
 
-// ============================================
-// RUN OPERATIONS
-// ============================================
-
-/**
- * Get all runs from localStorage
- */
 export function getRuns(): Run[] {
-  if (typeof window === 'undefined') return [];
-
-  try {
-    const data = localStorage.getItem(STORAGE_KEYS.RUNS);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
+  return structuredClone(newestRuns(readLibrary()));
 }
 
-/**
- * Get runs for a specific flow
- */
 export function getFlowRuns(flowId: string): Run[] {
-  return getRuns().filter(r => r.flowId === flowId);
+  return getRuns().filter((run) => run.flowId === flowId);
 }
 
-/**
- * Get a single run by ID
- */
 export function getRun(id: string): Run | null {
-  const runs = getRuns();
-  return runs.find(r => r.id === id) || null;
+  return getRuns().find((run) => run.id === id) ?? null;
 }
 
-/**
- * Create a new run
- */
-export function createRun(run: Omit<Run, 'id' | 'createdAt'>): Run {
-  const runs = getRuns();
-
-  const newRun: Run = {
-    ...run,
-    id: generateId(),
-    createdAt: new Date().toISOString(),
-  };
-
-  runs.unshift(newRun); // Add to beginning (most recent first)
-
-  // Keep only last 50 runs
-  const trimmedRuns = runs.slice(0, 50);
-  localStorage.setItem(STORAGE_KEYS.RUNS, JSON.stringify(trimmedRuns));
-
-  return newRun;
+export function recordCompletedRun(
+  run: Run & { status: Exclude<Run['status'], 'pending' | 'running'> },
+): boolean {
+  const current = readLibrary();
+  if (!current.flows?.some((flow) => flow.id === run.flowId)) return false;
+  const records = (current.runs ?? []).filter((previous) => previous.id !== run.id);
+  const runs = newestRuns({ ...current, runs: [structuredClone(run), ...records] }).slice(0, 50);
+  writeLibrary({ runs });
+  return true;
 }
 
-/**
- * Update a run
- */
-export function updateRun(id: string, updates: Partial<Omit<Run, 'id' | 'createdAt'>>): Run | null {
-  const runs = getRuns();
-  const index = runs.findIndex(r => r.id === id);
-
-  if (index === -1) return null;
-
-  const updatedRun: Run = {
-    ...runs[index],
-    ...updates,
-  };
-
-  runs[index] = updatedRun;
-  localStorage.setItem(STORAGE_KEYS.RUNS, JSON.stringify(runs));
-
-  return updatedRun;
+export function serializeFlow(flow: Flow): string {
+  return JSON.stringify(
+    {
+      name: flow.name,
+      description: flow.description,
+      nodes: flow.nodes,
+      edges: flow.edges,
+      settings: flow.settings,
+      exportedAt: new Date().toISOString(),
+      version: '1.0.0',
+    },
+    null,
+    2,
+  );
 }
 
-// ============================================
-// STATS
-// ============================================
-
-/**
- * Get dashboard statistics
- */
-export function getStats() {
-  const flows = getFlows();
-  const runs = getRuns();
-
-  const now = new Date();
-  const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-
-  const recentRuns = runs.filter(r => new Date(r.createdAt) > last24h);
-  const successfulRuns = recentRuns.filter(r => r.status === 'success');
-  const failedRuns = recentRuns.filter(r => r.status === 'failed');
-
-  return {
-    totalFlows: flows.length,
-    activeFlows: flows.filter(f => f.status === 'active').length,
-    totalRuns: runs.length,
-    runsLast24h: recentRuns.length,
-    successRate: recentRuns.length > 0
-      ? Math.round((successfulRuns.length / recentRuns.length) * 100)
-      : 100,
-    failedRuns: failedRuns.length,
-  };
-}
-
-// ============================================
-// IMPORT/EXPORT
-// ============================================
-
-/**
- * Export a flow as JSON
- */
 export function exportFlow(id: string): string | null {
   const flow = getFlow(id);
-  if (!flow) return null;
-
-  // Remove internal IDs for export
-  const exportData = {
-    name: flow.name,
-    description: flow.description,
-    nodes: flow.nodes,
-    edges: flow.edges,
-    settings: flow.settings,
-    exportedAt: new Date().toISOString(),
-    version: '1.0.0',
-  };
-
-  return JSON.stringify(exportData, null, 2);
+  return flow ? serializeFlow(flow) : null;
 }
 
-/**
- * Import a flow from JSON
- */
-export function importFlow(jsonString: string): Flow | null {
-  try {
-    const data = JSON.parse(jsonString);
-
-    // Validate required fields
-    if (!data.name || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
-      throw new Error('Invalid flow format');
-    }
-
-    return createFlow({
-      name: data.name,
-      description: data.description || '',
-      nodes: data.nodes,
-      edges: data.edges,
-      settings: data.settings || {},
-      status: 'draft',
-    });
-  } catch {
-    return null;
-  }
+export function importFlow(value: unknown): Flow | null {
+  const parsed = workflowFile.safeParse(value);
+  if (!parsed.success) return null;
+  return createFlow({
+    ...parsed.data,
+    description: parsed.data.description ?? '',
+    status: 'draft',
+  });
 }
 
-// ============================================
-// INITIALIZATION
-// ============================================
-
-/**
- * Check if demo data needs to be initialized
- */
-export function needsInitialization(): boolean {
-  if (typeof window === 'undefined') return false;
-  return getFlows().length === 0;
-}
-
-/**
- * Initialize with sample data
- */
-export function initializeSampleData(): void {
-  // Import sample flows
-  const { sampleFlows } = require('@/data/mock-flows');
-  const { sampleRuns } = require('@/data/mock-runs');
-
-  localStorage.setItem(STORAGE_KEYS.FLOWS, JSON.stringify(sampleFlows));
-  localStorage.setItem(STORAGE_KEYS.RUNS, JSON.stringify(sampleRuns));
-}
-
-/**
- * Initialize mock data if needed (called on app start)
- */
 export function initializeMockData(): void {
-  if (needsInitialization()) {
-    initializeSampleData();
-  }
-}
-
-/**
- * Add a run to storage (alias for createRun)
- */
-export function addRun(run: Run): void {
-  const runs = getRuns();
-  runs.unshift(run);
-  const trimmedRuns = runs.slice(0, 50);
-  localStorage.setItem(STORAGE_KEYS.RUNS, JSON.stringify(trimmedRuns));
+  if (typeof window === 'undefined') return;
+  const current = readLibrary();
+  const flows = current.flows ?? structuredClone(sampleFlows);
+  const ids = new Set(flows.map((flow) => flow.id));
+  const changes: Partial<LibraryData> = {};
+  if (current.flows === null) changes.flows = flows;
+  if (current.runs === null)
+    changes.runs = structuredClone(sampleRuns.filter((run) => ids.has(run.flowId)));
+  if (changes.flows || changes.runs) writeLibrary(changes);
 }

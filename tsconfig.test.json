@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "incremental": false,
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": ".test-build"
+  },
+  "exclude": ["tests/e2e", ".test-build", "node_modules"],
+  "include": ["tests/**/*.ts", "src/lib/fulfillment/**/*.ts"]
+}
