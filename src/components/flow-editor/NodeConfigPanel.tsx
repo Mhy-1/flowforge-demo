@@ -10,7 +10,7 @@ import { NodeSymbol } from './NodeSymbol';
 import { cn } from '@/lib/utils';
 import type { NodeDefinition, PropertyDefinition } from '@/types';
 import type { FlowEditorNode } from './types';
-import { categoryColor, categoryConfig } from './types';
+import { categoryConfig } from './types';
 
 interface NodeConfigPanelProps {
   node: FlowEditorNode | null;
@@ -44,7 +44,7 @@ export function NodeConfigPanel({
     if (isSheet) return null;
 
     return (
-      <div className={cn('w-80 border-l border-border bg-surface flex-col hidden lg:flex', className)}>
+      <div className={cn('w-80 border-s border-border bg-surface flex-col hidden lg:flex', className)}>
         <div className="flex items-center justify-center h-full text-text-muted">
           <div className="text-center p-6">
             <svg
@@ -74,14 +74,14 @@ export function NodeConfigPanel({
     <div
       className={cn(
         'flex-col flex',
-        isSheet ? 'w-full' : 'w-80 border-l border-border bg-surface hidden lg:flex',
+        isSheet ? 'w-full' : 'w-80 border-s border-border bg-surface hidden lg:flex',
         className,
       )}
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-border-subtle">
         <div className="flex items-center gap-3">
-          <span className="nodeSymbol" style={{ color: categoryColor[category] }}>
+          <span className="nodeSymbol">
             <NodeSymbol type={node.data.nodeType} />
           </span>
           <div>
@@ -114,10 +114,10 @@ export function NodeConfigPanel({
 
       {/* Properties */}
       <div className="flex-1 overflow-y-auto p-4">
-        <h4 className="text-xs font-medium text-text-muted uppercase tracking-wider mb-3">الإعدادات</h4>
+        <h4 className="text-sm font-semibold text-text mb-3">الإعدادات</h4>
 
         {nodeDefinition.properties.length === 0 ? (
-          <p className="text-sm text-text-muted italic">هذه العقدة لا تحتوي على خصائص قابلة للتعديل.</p>
+          <p className="text-sm text-text-muted">هذه العقدة لا تحتوي على خصائص قابلة للتعديل.</p>
         ) : (
           <div className="space-y-4">
             {nodeDefinition.properties.map((prop) => (
@@ -189,7 +189,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             value={(value as string) || ''}
             onChange={(e) => onChange(e.target.value)}
             placeholder={property.placeholder}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted"
           />
         );
 
@@ -203,7 +203,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             placeholder={property.placeholder}
             dir={property.type === 'code' ? 'ltr' : 'auto'}
             rows={property.type === 'code' ? 7 : 4}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted resize-none"
           />
         );
 
@@ -217,7 +217,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             placeholder={property.placeholder}
             min={property.min}
             max={property.max}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted"
           />
         );
 
@@ -245,7 +245,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             id={id}
             value={(value as string) || ''}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text"
           >
             {!['previewBranch', 'logLevel'].includes(property.name) && <option value="">اختر...</option>}
             {property.options?.map((option) => (
@@ -278,7 +278,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             }}
             placeholder={property.placeholder || '{}'}
             rows={6}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none font-mono"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted resize-none font-mono"
           />
         );
 
@@ -292,7 +292,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
               value={(value as string) || ''}
               onChange={(e) => onChange(e.target.value)}
               placeholder={property.placeholder || 'expression'}
-              className="w-full pl-9 pr-9 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono"
+              className="w-full pl-9 pr-9 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted font-mono"
             />
             <span className="absolute right-3 top-2 text-primary text-sm font-mono">{'}}'}</span>
           </div>
@@ -305,7 +305,7 @@ function PropertyField({ property, value, onChange }: PropertyFieldProps) {
             type="text"
             value={String(value || '')}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted"
           />
         );
     }

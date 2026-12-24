@@ -66,17 +66,6 @@ export function fromReactFlowEdges(edges: FlowEditorEdge[]): FlowEdge[] {
 }
 
 /**
- * One tone per category, matching the step tones in the fulfillment studio
- */
-export const categoryColor: Record<NodeCategory, string> = {
-  trigger: '#b7a6ff',
-  action: '#82bfff',
-  logic: '#f6bd76',
-  transform: '#7ed3d8',
-  output: '#f5a2c5',
-};
-
-/**
  * Category labels and icons
  */
 export const categoryConfig: Record<NodeCategory, { label: string; icon: string }> = {

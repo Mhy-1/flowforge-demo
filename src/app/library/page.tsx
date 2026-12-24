@@ -7,18 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
-import {
-  Copy,
-  Download,
-  History,
-  LayoutDashboard,
-  Library,
-  Plus,
-  Search,
-  Trash2,
-  Upload,
-  Workflow,
-} from 'lucide-react';
+import { Copy, Download, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { libraryWrite } from '@/lib/library-write';
 import { downloadWorkflow } from '@/lib/download';
 import { DemoBadge } from '@/components/DemoBadge';
@@ -139,26 +128,16 @@ export default function DashboardPage() {
 
   return (
     <div className="libraryPage">
-      <header className="libraryHeader">
+      <header className="bar">
         <Link href="/?lang=ar" className="brand" aria-label="FlowForge" dir="ltr">
           <Brand />
         </Link>
         <nav aria-label="مساحة العمل">
-          <Link href="/?lang=ar&view=dash">
-            <LayoutDashboard size={16} />
-            الطلبات
-          </Link>
-          <Link href="/?lang=ar&view=edit">
-            <Workflow size={16} />
-            المحرّر
-          </Link>
-          <Link href="/?lang=ar&view=history">
-            <History size={16} />
-            سجل التشغيل
-          </Link>
+          <Link href="/?lang=ar&view=edit">الاستوديو</Link>
+          <Link href="/?lang=ar&view=dash">الطلبات</Link>
+          <Link href="/?lang=ar&view=history">التشغيلات</Link>
           <Link href="/library" aria-current="page">
-            <Library size={16} />
-            مكتبة المسارات
+            المنشئ
           </Link>
         </nav>
         <DemoBadge />
@@ -173,8 +152,8 @@ export default function DashboardPage() {
       <main>
         <div className="libraryIntro">
           <div>
-            <h1>مكتبة المسارات</h1>
-            <p>افتح مثالًا أو ابنِ مسارك من الصفر. تُحفظ المسارات في هذا المتصفح فقط.</p>
+            <h1>اصنع مسارك بنفسك</h1>
+            <p>افتح مثالًا أو ابدأ من الصفر. تُحفظ المسارات في هذا المتصفح فقط.</p>
           </div>
           <button
             className="secondary"
@@ -229,7 +208,7 @@ export default function DashboardPage() {
                   return (
                     <div key={flow.id} className="libraryItem">
                       <Link href={`/editor/${flow.id}`} title={flow.name}>
-                        <FlowPreview nodes={flow.nodes} edges={flow.edges} />
+                        <FlowPreview nodes={flow.nodes} edges={flow.edges} run={lastRun} />
                         <h3>{flow.name}</h3>
                         <p>
                           عدد العقد {flow.nodes.length} · الوصلات {flow.edges.length} · نتائج محفوظة{' '}

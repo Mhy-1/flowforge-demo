@@ -1,355 +1,277 @@
+/* The library and the editor. Colours, type and the top bar come from globals.css. */
+
 .libraryShell {
-  --library-accent: #b4a0ff;
-  --library-surface: #15171f;
-  --library-raised: #1d202a;
-  --library-hairline: #2b2e3c;
-  --library-muted: #abb1c4;
-  --library-ink: #f1f1f8;
-  color-scheme: dark;
-  /* The Arabic face ships in one weight. Size and color carry the hierarchy, not a synthetic bold. */
-  font-synthesis-weight: none;
-  color: var(--library-ink);
-  background: #0e1017;
   min-height: 100dvh;
-}
-.libraryShell ::selection {
-  color: #171520;
-  background: #d7ceff;
-}
-.libraryShell :is(input, textarea) {
-  caret-color: var(--library-accent);
-}
-.libraryShell input::placeholder,
-.libraryShell textarea::placeholder {
-  color: #9ca5bb;
-  opacity: 1;
-}
-.libraryShell :is(input, select, textarea) {
-  font-family: Manrope, Arabic, sans-serif;
-  line-height: 1.5;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.6 var(--ui);
 }
 .libraryShell :is(button, a, input, textarea, select, [tabindex]):focus-visible,
 .libraryShell label:has(input:focus-visible) {
-  outline: 2px solid var(--library-accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.libraryShell button.bg-primary {
-  color: #1b1237;
-  font-weight: 600;
+.libraryShell :is(input, select, textarea) {
+  line-height: 1.5;
 }
-.libraryShell :is(button, a):disabled {
-  cursor: default;
+.libraryShell :is(input, textarea)::placeholder {
+  color: #717277;
+  opacity: 1;
 }
-.libraryShell .demoInfo,
-.libraryShell .modalHead,
-.libraryActions,
-.conflict,
-.historyToggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.libraryShell .demoInfo {
-  color: var(--library-muted);
-  font-size: 13px;
-  min-height: 34px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  white-space: nowrap;
-}
-.libraryShell .demoInfo:hover,
-.libraryShell .historyToggle:hover {
-  color: #e2d9ff;
-  background: #252638;
-}
-/* The header, page head and lists repeat the studio's order desk. */
-.libraryShell .brand {
-  align-items: center;
-  gap: 7px;
-  font:
-    700 22px Space,
-    Manrope,
-    sans-serif;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-}
-.libraryShell .brand .logo {
-  width: 31px;
-  height: 31px;
-  color: #a790ff;
-}
-.libraryHeader {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 62px;
-  padding: 0 24px;
-  background: #101219;
-  border-bottom: 1px solid var(--library-hairline);
-}
-.libraryHeader .brand {
-  display: flex;
-}
-.libraryHeader nav {
-  display: flex;
-  gap: 3px;
-  margin-inline-end: auto;
-  padding-inline-start: 20px;
-  border-inline-start: 1px solid var(--library-hairline);
-}
-.libraryHeader nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 37px;
-  padding: 0 12px;
-  border-radius: 7px;
-  color: var(--library-muted);
-  font-size: 13px;
-  white-space: nowrap;
-  transition:
-    background 0.16s,
-    color 0.16s;
-}
-.libraryHeader nav a:is(:hover, [aria-current]) {
-  background: var(--library-raised);
-  color: var(--library-ink);
-}
-.libraryHeader nav a[aria-current] svg {
-  color: var(--library-accent);
-}
+
+/* Library */
+
 .libraryPage main {
-  max-width: 1360px;
-  margin-inline: auto;
-  padding: clamp(25px, 3.5vw, 56px) clamp(16px, 4vw, 64px) 56px;
+  padding: 26px var(--gutter) 30px;
 }
 .libraryIntro {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: end;
   gap: 10px;
-  margin-bottom: clamp(26px, 3vw, 44px);
+  margin-bottom: 40px;
 }
 .libraryIntro > div {
-  flex: 1 1 320px;
+  flex: 1 1 340px;
 }
 .libraryIntro h1 {
-  font-size: clamp(26px, 2.5vw, 36px);
-  font-weight: 650;
-  line-height: 1.35;
+  font: 600 clamp(33px, 4.4vw, 70px) / 1.28 var(--big);
 }
 .libraryIntro p {
-  margin-top: 4px;
-  color: var(--library-muted);
-  font-size: 14px;
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: clamp(15px, 1.2vw, 18px);
 }
-.libraryIntro button {
+.libraryIntro button,
+.emptySearch button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--library-hairline);
-  border-radius: 8px;
-  background: var(--library-surface);
-  font-size: 13.5px;
+  justify-content: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--card);
   font-weight: 600;
-  transition: background 0.16s;
+  transition: border-color 0.2s, background-color 0.2s;
 }
 .libraryIntro .secondary:hover {
-  background: var(--library-raised);
+  border-color: var(--ink);
 }
-.libraryIntro .primary {
-  border-color: transparent;
-  background: var(--library-accent);
-  color: #1b1237;
+.libraryIntro .primary,
+.emptySearch button {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
 }
-.libraryIntro .primary:hover {
-  background: #cebfff;
+.libraryIntro .primary:hover,
+.emptySearch button:hover {
+  background: #2e2e33;
+}
+.libraryIntro .primary svg {
+  color: var(--lime);
 }
 .libraryColumns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.42fr);
-  gap: clamp(26px, 3vw, 48px);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.38fr);
+  gap: 40px 32px;
   align-items: start;
 }
 .sectionHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   margin-bottom: 14px;
 }
 .sectionHead h2 {
-  font-size: 17px;
-  font-weight: 600;
+  font: 600 20px/1.3 var(--big);
 }
 .sectionHead h2 bdi {
   margin-inline-start: 6px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #252838;
-  color: var(--library-muted);
-  font: 12px Mono;
+  color: var(--ink-2);
+  font: 500 14px/1 var(--code);
 }
 .librarySearch {
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 40px;
-  width: min(270px, 100%);
-  padding-inline: 12px;
-  border: 1px solid var(--library-hairline);
-  border-radius: 8px;
-  background: var(--library-surface);
-  color: var(--library-muted);
+  width: min(290px, 100%);
+  height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink-2);
 }
 .librarySearch input {
   flex: 1;
   min-width: 0;
   background: none;
-  color: var(--library-ink);
-  font-size: 14px;
+  color: var(--ink);
 }
 .libraryShell .librarySearch input:focus-visible {
   outline: none;
 }
 .libraryList {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
 }
 .libraryItem {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  background: var(--library-surface);
-  border: 1px solid var(--library-hairline);
-  border-radius: 12px;
-  transition: border-color 0.18s;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  transition: border-color 0.2s;
 }
-.libraryItem:is(:hover, :focus-within) {
-  border-color: #6d61a0;
+.libraryItem:hover {
+  border-color: var(--ink);
 }
 .libraryItem > a {
   flex: 1;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
 }
 /* These sit inside clipped containers, so their focus ring is drawn inward. */
 .libraryShell .libraryItem > a:focus-visible,
-.libraryShell .libraryHeader nav a:focus-visible,
 .libraryShell .executionPanel [role='region']:focus-visible {
   outline-offset: -3px;
 }
 .libraryShell .libraryItem > a:focus-visible {
-  border-radius: 12px;
-}
-.flowPreview {
-  display: block;
-  width: 100%;
-  height: 138px;
-  padding-inline: 6px;
-  background: #0d0f15 radial-gradient(#2c3040 1px, transparent 1.1px) 0 0/16px 16px;
-  border-bottom: 1px solid var(--library-hairline);
-}
-.flowPreview path {
-  fill: none;
-  stroke: #8478bd;
-  stroke-width: 6;
-  transition: stroke 0.18s;
-}
-.libraryItem > a:hover .flowPreview path {
-  stroke: #b9a8ff;
-}
-.flowPreview .body {
-  fill: #1f2230;
-  stroke: #474d63;
-  stroke-width: 4;
-}
-.flowPreview .line {
-  fill: #5a6079;
-}
-.flowPreview.blank {
-  display: grid;
-  place-items: center;
-  color: var(--library-muted);
-  font-size: 13px;
+  border-radius: 24px 24px 0 0;
 }
 .libraryItem h3 {
-  padding: 14px 16px 2px;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.6;
-  font-size: 16px;
+  padding: 2px 20px 2px;
+  font-size: 18px;
   font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .libraryItem p {
-  padding-inline: 16px;
-  color: var(--library-muted);
-  font-size: 13px;
+  padding-inline: 20px;
+  color: var(--ink-2);
+  font-size: 14px;
 }
 .itemFoot {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 8px 6px 16px;
-  padding-inline: 16px 8px;
-  border-top: 1px solid var(--library-hairline);
+  gap: 2px;
+  padding: 7px 10px 7px 20px;
+  padding-inline: 20px 10px;
+  border-top: 1px solid var(--line);
 }
 .itemFoot small {
   flex: 1;
   min-width: 0;
-  color: var(--library-muted);
-  font-size: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
 }
 .itemFoot .runStatus {
-  margin-inline-end: 8px;
+  margin-inline-end: 10px;
 }
 .itemFoot button {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 7px;
-  color: var(--library-muted);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--ink-2);
 }
 .itemFoot button:hover {
-  background: var(--library-raised);
-  color: var(--library-ink);
+  background: rgb(17 17 19 / 0.06);
+  color: var(--ink);
 }
 .itemFoot .danger:hover {
-  background: #4a292855;
-  color: #ffa394;
+  background: var(--red-soft);
+  color: var(--red);
 }
+
+/* A saved graph, drawn like an order in the studio */
+.flowPreview {
+  display: block;
+  width: 100%;
+  height: 176px;
+}
+.flowPreview > path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 5;
+}
+.flowPreview > path[data-state='done'] {
+  stroke: var(--lime);
+  stroke-width: 34;
+}
+.flowPreview > path[data-state='failed'] {
+  stroke: var(--red);
+  stroke-dasharray: 14 10;
+}
+.flowPreview > g > rect {
+  fill: var(--card);
+  stroke: var(--line-strong);
+  stroke-width: 3;
+}
+.flowPreview > g[data-state='done'] > rect {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.flowPreview g[data-state='done'] {
+  color: var(--lime);
+}
+.flowPreview > g[data-state='failed'] > rect {
+  fill: var(--red-soft);
+  stroke: var(--red);
+}
+.flowPreview g[data-state='failed'] {
+  color: var(--red);
+}
+.flowPreview.blank {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+
 .runStatus {
   display: inline-flex;
-  align-items: center;
   flex: none;
-  gap: 6px;
-  color: #efc176;
-  font-size: 12.5px;
+  align-items: center;
+  gap: 7px;
+  color: var(--amber);
+  font-size: 13.5px;
+  font-weight: 500;
 }
 .runStatus i {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: currentColor;
 }
 .runStatus[data-state='success'] {
-  color: #72dfbb;
+  color: var(--ink);
+}
+.runStatus[data-state='success'] i {
+  background: var(--lime);
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 .runStatus[data-state='failed'] {
-  color: #ffa394;
+  color: var(--red);
+}
+.runList {
+  padding: 4px 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
 }
 .runList > div {
-  padding: 13px 2px 9px;
-  border-top: 1px solid var(--library-hairline);
+  padding: 15px 0 9px;
 }
-.runList > div:last-child {
-  border-bottom: 1px solid var(--library-hairline);
+.runList > div + div {
+  border-top: 1px solid var(--line);
 }
 .runHead,
 .runMeta {
@@ -360,66 +282,46 @@
 }
 .runHead a {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14.5px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  text-underline-offset: 4px;
+  white-space: nowrap;
 }
 .runHead a:hover {
-  color: var(--library-accent);
+  text-decoration: underline;
 }
 .runMeta {
-  color: var(--library-muted);
-  font-size: 12.5px;
+  color: var(--ink-2);
+  font-size: 13.5px;
 }
 .runMeta bdi {
-  font: 12px Mono;
+  font: 400 13px/1 var(--code);
 }
-.libraryShell [data-node-type] {
-  text-align: start;
-}
-.libraryShell .paletteItem {
-  border: 1px solid transparent;
-  transition: background 0.16s;
-}
-.libraryShell .paletteItem:hover {
-  background: var(--library-raised);
-  border-color: var(--library-hairline);
-}
-.libraryShell .paletteItem:active {
-  background: #26293a;
-}
-.nodeSymbol {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: color-mix(in srgb, currentColor 11%, var(--library-surface));
-  border: 1px solid color-mix(in srgb, currentColor 20%, var(--library-surface));
-}
-.libraryShell .historyToggle {
-  color: var(--library-accent);
-  font-size: 13px;
+.historyToggle {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 34px;
-  margin-top: 5px;
-  border-radius: 5px;
+  min-height: 36px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.historyToggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .historyToggle bdi {
-  color: var(--library-muted);
-  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 400;
 }
 .historyTrace {
   display: grid;
-  gap: 9px;
-  background: #10121a;
-  border-radius: 8px;
-  padding: 13px;
-  font-size: 13px;
-  color: #e5e6f3;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 13.5px;
   overflow-wrap: anywhere;
 }
 .historyTrace li {
@@ -427,118 +329,143 @@
   grid-template-columns: 74px 1fr;
   gap: 7px;
   padding-block: 8px;
-  border-top: 1px solid var(--library-hairline);
+  border-top: 1px solid var(--line);
 }
-.historyTrace li bdi {
-  color: var(--library-muted);
-  font: 12px Mono;
-  align-self: start;
-  padding-top: 3px;
+.historyTrace :is(small, li bdi) {
+  color: var(--ink-2);
+  font: 400 12.5px/1.6 var(--code);
 }
-.historyTrace small {
-  font:
-    12px Mono,
-    Arabic;
-  color: var(--library-muted);
+.emptySearch {
+  padding: 40px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 24px;
+  text-align: center;
 }
+.emptySearch h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.emptySearch p,
+p.emptySearch {
+  color: var(--ink-2);
+}
+.emptySearch button {
+  margin-top: 16px;
+}
+
+/* Dialogs and sheets */
+
 .libraryModal {
-  color: var(--library-ink);
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100dvh;
+  margin: 0;
   padding: 0;
   border: 0;
-  max-height: 100dvh;
-  width: 100%;
-  height: 100%;
-  max-width: 100%;
-  margin: 0;
   background: transparent;
+  color: var(--ink);
 }
 .libraryModal[open] {
   display: grid;
   place-items: center;
 }
 .libraryModal::backdrop {
-  background: rgb(3 5 12/0.77);
+  background: rgb(17 17 19 / 0.4);
 }
 .libraryModal > section {
-  width: min(520px, calc(100% - 28px));
+  width: min(540px, calc(100% - 28px));
   max-height: calc(100dvh - 36px);
   overflow: auto;
-  background: #181b26;
-  border: 1px solid #393e51;
-  border-radius: 14px;
-  padding: 18px 20px 22px;
-  box-shadow: 0 22px 65px #03040a66;
+  padding: 18px 24px 24px;
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: 0 30px 80px -20px rgb(17 17 19 / 0.5);
 }
-.libraryModal .modalHead {
+.modalHead {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 9px;
+  gap: 10px;
+  margin-bottom: 6px;
 }
-.libraryModal .modalHead button {
+.modalHead h2 {
+  font: 600 22px/1.4 var(--big);
+}
+.modalHead button {
   display: grid;
   place-items: center;
-  width: 40px;
-  min-height: 40px;
-  border-radius: 7px;
-  color: var(--library-muted);
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
+  border-radius: 14px;
 }
-.libraryModal .modalHead button:hover {
-  background: #2a2d3c;
-  color: white;
+.modalHead button:hover {
+  background: rgb(17 17 19 / 0.06);
 }
 .libraryModal > section > p {
-  font-size: 15px;
-  line-height: 1.8;
-  color: #d3d8e7;
   margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.8;
 }
 .libraryModal textarea[dir='ltr'] {
-  font:
-    13px/1.55 Mono,
-    monospace;
+  font: 400 13.5px/1.6 var(--code);
   text-align: left;
 }
 .libraryModal.mobileSheet[open] {
   align-items: end;
 }
 .mobileSheet > section {
-  max-height: 85dvh;
-  border-radius: 16px 16px 0 0;
   width: 100%;
+  max-height: 85dvh;
   padding-top: 0;
   padding-bottom: max(20px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
 }
 .mobileSheet .modalHead {
   position: sticky;
-  top: 0;
   z-index: 3;
-  background: #181b26;
+  top: 0;
   padding: 10px 0 7px;
-  border-bottom: 1px solid var(--library-hairline);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
 }
 .mobileSheet .modalHead + h2 {
   display: none;
 }
 .libraryActions {
-  margin-top: 18px;
+  display: flex;
   justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
 }
 .libraryActions button,
 .conflict button {
-  padding: 6px 12px;
-  border-radius: 6px;
-  background: #332f49;
-  color: #f3f0ff;
-  font-size: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  font-weight: 560;
+}
+.libraryActions button:last-child {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.libraryActions button:disabled {
+  opacity: 0.4;
 }
 .conflict,
 .storageWarning {
-  padding: 9px 18px;
-  background: #392f20;
-  color: #ffe3a8;
-  font-size: 14px;
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--gutter);
+  background: var(--amber-soft);
+  color: #6b4100;
 }
 .libraryShell:has(.storageWarning) {
   display: flex;
@@ -546,53 +473,111 @@
   max-height: 100dvh;
 }
 .libraryShell:has(.storageWarning) .builder {
-  min-height: 0;
   flex: 1;
+  min-height: 0;
 }
+
+/* Editor */
+
 .libraryShell .builderToolbar {
-  min-height: 60px;
   flex-shrink: 0;
+  min-height: 68px;
 }
-/* Graph nodes use the same tile, port and result badge as the studio map. */
+.builderToolbar button {
+  min-height: 40px;
+  border-radius: 12px;
+}
+.builderToolbar .demoInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.builderToolbar .demoInfo:hover {
+  background: rgb(17 17 19 / 0.055);
+  color: var(--ink);
+}
+/* Lime is the button that lays tape, here as in the studio. */
+.builderToolbar .runFlow {
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+}
+.builderToolbar .runFlow:hover:not(:disabled) {
+  background: #d9ff5c;
+}
+.builderToolbar .runFlow:disabled {
+  background: var(--ink);
+  color: #fff;
+}
+.libraryShell .builderToolbar button:focus-visible {
+  outline-offset: -1px;
+}
+.libraryShell [data-node-type] {
+  text-align: start;
+}
+.libraryShell .paletteItem {
+  border: 1px solid transparent;
+  border-radius: 16px;
+  transition: background-color 0.16s;
+}
+.libraryShell .paletteItem:hover {
+  background: var(--paper);
+}
+.nodeSymbol {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+/* Steps on the canvas */
 .flowNode {
   position: relative;
   width: 204px;
-  padding: 11px;
-  border: 1.6px solid #424759;
-  border-radius: 12px;
-  background: linear-gradient(#222532, #191c26);
-  color: var(--library-ink);
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
   text-align: start;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
+  box-shadow: 0 1px 2px rgb(17 17 19 / 0.05), 0 12px 26px -16px rgb(17 17 19 / 0.3);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.react-flow__node:hover .flowNode:not([data-state]) {
-  border-color: #6d6690;
+.react-flow__node:hover .flowNode {
+  border-color: var(--ink);
 }
 .react-flow__node:is(.selected, :focus-visible) .flowNode {
-  background: #242337;
-  outline: 3px solid #9b7df059;
-}
-.react-flow__node:is(.selected, :focus-visible) .flowNode:not([data-state]) {
-  border-color: #b797ff;
-}
-.react-flow__node:focus-visible .flowNode {
-  outline-color: #b4a0ff;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
 }
 .libraryShell .react-flow__node:focus-visible {
   outline: none;
 }
 .flowNode[data-state='running'] {
-  border-color: #b4a0ff;
-  outline: 3px solid #ad95ec;
-  outline-offset: 2px;
+  border-color: var(--ink);
 }
-.flowNode[data-state='success'] {
-  border-color: #69c8a9;
+.flowNode[data-state='success'] .nodeSymbol {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--lime);
 }
 .flowNode[data-state='error'] {
-  border-color: #ffa394;
+  border-color: var(--red);
+}
+.flowNode[data-state='error'] .nodeSymbol {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
 }
 .flowNodeHead {
   display: flex;
@@ -602,68 +587,68 @@
 .flowNodeName {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 .flowNodeBody {
   display: flex;
   align-items: center;
   gap: 7px;
   min-height: 26px;
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px solid #ffffff12;
-  color: #b6bfd2;
-  font-size: 12.5px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
 }
 .nodeTag {
   flex: none;
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: #2b2f3f;
-  color: #cfd5e6;
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: rgb(17 17 19 / 0.07);
+  color: var(--ink);
   font-size: 12px;
 }
 .nodeTag[data-level='warn'] {
-  background: #40341f;
-  color: #efc176;
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 .nodeTag[data-level='error'] {
-  background: #4a2928;
-  color: #ffa394;
+  background: var(--red-soft);
+  color: var(--red);
 }
 .flowNodeState {
   position: absolute;
-  top: -13px;
-  inset-inline-end: 10px;
+  top: -14px;
+  inset-inline-end: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding-inline: 8px;
-  border: 1px solid;
-  border-radius: 12px;
-  background: #183831;
-  color: #72dfbb;
-  font-size: 12px;
-  animation: nodeSettle 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  gap: 5px;
+  height: 26px;
+  padding-inline: 9px;
+  border-radius: 13px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  animation: nodeSettle 0.3s var(--settle);
 }
 [data-state='running'] > .flowNodeState {
-  background: #27213e;
-  color: #cbbcff;
+  background: var(--ink);
+  color: #fff;
 }
 [data-state='running'] > .flowNodeState svg {
   animation: nodeTurn 1s linear infinite;
 }
 [data-state='error'] > .flowNodeState {
-  background: #4a2928;
-  color: #ffa394;
+  background: var(--red);
+  color: #fff;
 }
 @keyframes nodeSettle {
   from {
-    transform: scale(0.7);
     opacity: 0.4;
+    transform: scale(0.7);
   }
 }
 @keyframes nodeTurn {
@@ -671,87 +656,215 @@
     transform: rotate(360deg);
   }
 }
-.libraryShell .react-flow__handle {
-  width: 12px;
-  height: 12px;
-  border: 2px solid #141720;
-  background: #b29afb;
-}
-.libraryShell .react-flow__handle:is(:hover, .connectingfrom, .valid) {
-  background: #e4dbff;
-}
 .branchLabel {
   position: absolute;
   left: calc(100% + 11px);
-  transform: translateY(-50%);
-  padding: 0 7px;
-  border: 1px solid #565c74;
-  border-radius: 6px;
-  background: #21232e;
-  color: #dbd8f2;
-  font-size: 12px;
-  line-height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 21px;
   white-space: nowrap;
+  transform: translateY(-50%);
 }
-.libraryShell .react-flow__edge-text {
-  fill: #e6e4ff;
+
+/* React Flow */
+.react-flow {
+  --xy-edge-stroke: #b9b9b2;
+  --xy-edge-stroke-width: 2;
+  --xy-edge-stroke-selected: var(--ink);
+  --xy-connectionline-stroke: var(--ink);
+  --xy-connectionline-stroke-width: 2;
 }
-.libraryShell .react-flow__edge-textbg {
-  fill: #28243c;
+.react-flow__node {
+  overflow-wrap: anywhere;
 }
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--ink);
+}
+.react-flow__edge.taped .react-flow__edge-path {
+  stroke: var(--lime);
+  stroke-width: 15;
+  animation: layTape 0.6s var(--settle);
+}
+.react-flow__edge.taped .react-flow__edge-text,
+.react-flow__edge-text {
+  fill: var(--ink);
+}
+.react-flow__edge.torn .react-flow__edge-path {
+  stroke: var(--red);
+  stroke-dasharray: 7 6;
+}
+.react-flow__edge-textbg {
+  fill: var(--card);
+}
+@keyframes layTape {
+  from {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+  }
+  to {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 0;
+  }
+}
+.libraryShell .react-flow__handle {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--card);
+  background: var(--ink);
+  /* React Flow owns handle transforms. Hover changes colour without moving the hit target. */
+  transition-property: background-color, border-color;
+}
+.libraryShell .react-flow__handle::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+.libraryShell .react-flow__handle:is(:hover, .connectingfrom, .valid) {
+  border-color: var(--ink);
+  background: var(--lime);
+}
+.react-flow__pane {
+  cursor: grab;
+}
+.react-flow__pane.dragging {
+  cursor: grabbing;
+}
+.libraryShell :is(.react-flow__controls, .react-flow__minimap) {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 10px 26px -14px rgb(17 17 19 / 0.4);
+}
+[dir='rtl'] .react-flow__minimap {
+  right: auto;
+  left: 10px;
+}
+.libraryShell .react-flow__controls-button {
+  width: 38px;
+  height: 38px;
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+  fill: currentColor;
+}
+.libraryShell .react-flow__controls-button:hover {
+  background: var(--paper);
+}
+.libraryShell .react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+}
+/* The custom output step owns its measurements, just like other node types. */
+.libraryShell .react-flow__node-output {
+  width: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+}
+
+/* The run log */
 .libraryShell .executionPanel {
   min-height: 52px;
   max-height: 65dvh;
+  overflow: hidden;
 }
 .executionPanel .logEntry {
-  font-family: Manrope, Arabic, sans-serif;
-  font-size: 13px;
-  line-height: 1.65;
+  font: 400 14px/1.65 var(--ui);
   overflow-wrap: anywhere;
 }
 .executionPanel .logEntry > span:first-child {
-  font:
-    12px/1.7 Mono,
-    Arabic;
   direction: ltr;
+  font: 400 12.5px/1.8 var(--code);
 }
-.libraryShell .builder .react-flow__controls-button {
-  width: 35px;
-  height: 35px;
+.executionPanel .logEntry > span:last-child {
+  min-width: 0;
 }
+.linkActions {
+  flex: none;
+  max-height: 145px;
+  overflow: auto;
+  padding: 6px 16px;
+  border-top: 1px solid var(--line);
+}
+.linkActions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: start;
+}
+.linkActions span {
+  overflow-wrap: anywhere;
+}
+.linkActions button strong,
+.linkActions .removeNode {
+  color: var(--red);
+  font-weight: 500;
+}
+.linkActions button:hover {
+  color: var(--ink);
+}
+.mobileSheet .linkActions {
+  max-height: none;
+}
+.mobileSheet .linkActions button {
+  min-height: 44px;
+}
+.mobileSheet [data-node-type] p {
+  line-height: 1.55;
+}
+.stepStrip {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .libraryColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1023px) {
   .libraryShell .builderToolbar {
     flex-wrap: wrap;
-    padding: 7px 12px;
     gap: 6px;
+    padding: 7px 12px;
   }
   .builderToolbar > div:first-child {
     flex: 1;
   }
   .builderToolbar .builderActions {
-    width: 100%;
     justify-content: space-between;
-    border-top: 1px solid var(--library-hairline);
+    width: 100%;
     padding-top: 6px;
+    border-top: 1px solid var(--line);
   }
   .libraryShell .builderToolbar button {
-    min-height: 42px;
-    min-width: 40px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .builderToolbar .builderActions button:last-child {
-    min-width: 68px;
+    min-width: 96px;
+    justify-content: center;
   }
-  .builderToolbar .builderActions button:last-child:after {
+  .builderToolbar .builderActions button:last-child::after {
     content: attr(aria-label);
-    font-size: 13px;
+    font-size: 14px;
   }
   .builderToolbar input {
     min-width: 0;
     max-width: 38vw;
-  }
-  .libraryShell .builder .react-flow__controls-button {
-    width: 42px;
-    height: 42px;
   }
   .executionPanel .logEntry {
     display: flex;
@@ -762,22 +875,102 @@
     flex-basis: 100%;
   }
   .libraryModal > section {
-    padding-inline: 14px;
-  }
-  .libraryModal > section > .p-4 {
-    padding: 8px;
+    padding-inline: 16px;
   }
   .libraryModal textarea[dir='ltr'] {
     max-height: 20dvh;
   }
   .itemFoot button {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
-  .libraryColumns {
-    grid-template-columns: minmax(0, 1fr);
+  /* Below desktop the map would compete with the canvas for scarce space. */
+  .libraryShell .react-flow__minimap {
+    display: none;
+  }
+  .libraryShell .builder .react-flow__controls {
+    inset: 0 0 auto auto;
+    display: flex;
+    flex-direction: row;
+  }
+  .libraryShell .react-flow__controls-button {
+    width: 44px;
+    height: 44px;
+  }
+  .libraryShell .react-flow__controls-button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .stepStrip {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 8px 12px;
+    border-block: 1px solid var(--line);
+    background: var(--paper);
+    scrollbar-width: none;
+  }
+  .stepStrip button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--card);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .stepStrip button:is([aria-pressed='true'], [data-state='running']) {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .stepStrip button[data-state='success'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+  .stepStrip button[data-state='success'] svg {
+    color: var(--lime);
+  }
+  .stepStrip button[data-state='error'] {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .stepStrip button small {
+    font-size: 13px;
+    font-weight: 400;
   }
 }
+
+@media (max-width: 639px) {
+  .libraryIntro button {
+    flex: 1;
+  }
+  .librarySearch {
+    width: 100%;
+  }
+  .libraryItem .flowPreview {
+    height: 150px;
+  }
+  .builder .executionPanel > div:nth-child(2) {
+    padding: 4px 12px;
+  }
+  .builder .executionPanel > div:nth-child(2) > div {
+    gap: 6px;
+  }
+  .builder .executionPanel :is(button, .logEntry) {
+    min-height: 44px;
+  }
+  .builder .executionPanel .logEntry {
+    margin: 4px 0;
+    padding: 6px;
+  }
+}
+
 @media (max-width: 390px) {
   .builderToolbar .demoInfo span {
     display: none;
@@ -785,221 +978,13 @@
   .libraryShell .builderToolbar {
     padding-inline: 8px;
   }
-  .executionPanel button {
-    font-size: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .libraryShell *,
-  .libraryShell *:before,
-  .libraryShell *:after {
-    transition-duration: 0s !important;
-    animation: none !important;
-  }
-}
-.libraryShell .emptySearch {
-  text-align: center;
-  padding: 36px 16px;
-  line-height: 1.9;
-}
-.libraryShell .emptySearch p {
-  font-size: 14px;
-  color: var(--library-muted);
-}
-.libraryShell .emptySearch button {
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: #302b45;
-  color: #d5caff;
-  margin-top: 14px;
-}
-.libraryShell .mobileSheet [data-node-type] p {
-  line-height: 1.55;
-}
-.libraryShell .builderToolbar button:focus-visible {
-  outline-offset: -1px;
-}
-@media (max-width: 639px) {
-  .builder .executionPanel > div:nth-child(2) {
-    padding: 4px 12px;
-  }
-  .builder .executionPanel > div:nth-child(2) > div {
-    gap: 6px;
-  }
-  .builder .executionPanel .logEntry {
-    margin: 4px 0;
-    padding: 6px;
-  }
-  .builder .executionPanel .logEntry > span:last-child {
-    min-width: 0;
-  }
-}
-.linkActions {
-  padding: 6px 16px;
-  border-top: 1px solid var(--library-hairline);
-  max-height: 145px;
-  overflow: auto;
-  flex: none;
-}
-.linkActions button {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  text-align: start;
-  align-items: center;
-  gap: 12px;
-  min-height: 34px;
-  font-size: 12px;
-  color: var(--library-muted);
-}
-.linkActions span {
-  overflow-wrap: anywhere;
-}
-.linkActions button strong,
-.linkActions .removeNode {
-  color: #ffada8;
-  font-size: 13px;
-}
-.linkActions button:hover {
-  color: white;
-}
-.mobileSheet .linkActions {
-  max-height: none;
-}
-.mobileSheet .linkActions button {
-  min-height: 44px;
 }
 
-/* The custom output step owns its measurements, just like other node types. */
-.libraryShell .builder .react-flow__node-output {
-  width: auto;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-  text-align: start;
-}
-.libraryShell .react-flow__node {
-  overflow-wrap: anywhere;
-}
-.libraryShell .executionPanel .logEntry > span:last-child {
-  min-width: 0;
-}
-.libraryShell .executionPanel {
-  overflow: hidden;
-}
-.stepStrip {
-  display: none;
-}
-@media (max-width: 1023px) {
-  .stepStrip {
-    display: flex;
-    flex: none;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 6px 12px;
-    scrollbar-width: thin;
-    background: #10121a;
-    border-block: 1px solid var(--library-hairline);
-    overscroll-behavior-inline: contain;
-  }
-  .stepStrip button {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    white-space: nowrap;
-    padding: 0 12px;
-    min-height: 44px;
-    color: #e2e4ef;
-    font-size: 14px;
-    border: 1px solid #383b50;
-    background: #1c1f2b;
-    border-radius: 8px;
-  }
-  .stepStrip button[aria-pressed='true'],
-  .stepStrip button[data-state='running'] {
-    border-color: var(--library-accent);
-    color: #e3dbff;
-  }
-  .stepStrip button[data-state='success'] small {
-    color: #76e1c2;
-  }
-  .stepStrip button[data-state='error'] small {
-    color: #ffac9c;
-  }
-  .stepStrip button small {
-    font-size: 12px;
-  }
-  .stepStrip button svg {
-    color: var(--library-accent);
-  }
-  .libraryShell .builder .react-flow__controls {
-    display: flex;
-    flex-direction: row;
-    top: 0;
-    right: 0;
-    left: auto;
-    bottom: auto;
-    gap: 1px;
-  }
-  .libraryShell .builder .react-flow__controls-button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .libraryShell .builder .react-flow__controls-button svg {
-    width: 16px;
-    height: 16px;
-  }
-}
-@media (max-width: 819px) {
-  .libraryHeader {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 8px 16px 0;
-  }
-  .libraryHeader .brand {
-    font-size: 19px;
-  }
-  .libraryHeader .demoInfo {
-    margin-inline-start: auto;
-  }
-  .libraryHeader .brand .logo {
-    width: 25px;
-    height: 25px;
-  }
-  .libraryHeader nav {
-    order: 3;
-    width: 100%;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .libraryHeader nav a {
-    height: 44px;
-    padding-inline: 8px;
-    border-radius: 0;
-  }
-  .libraryHeader nav a[aria-current] {
-    background: none;
-    box-shadow: inset 0 -2px var(--library-accent);
-  }
-}
-@media (max-width: 639px) {
-  .libraryIntro button {
-    flex: 1;
-    justify-content: center;
-    height: 44px;
-  }
-  .librarySearch {
-    width: 100%;
-    height: 44px;
-  }
-  .libraryHeader nav a svg {
-    display: none;
-  }
-  .runHead a {
-    line-height: 44px;
+@media (prefers-reduced-motion: reduce) {
+  .libraryShell *,
+  .libraryShell *::before,
+  .libraryShell *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
   }
 }

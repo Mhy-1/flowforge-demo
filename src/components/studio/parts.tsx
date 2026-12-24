@@ -1,6 +1,6 @@
-import { Boxes, Clock3, GitBranch, Mail, ShoppingBag, Truck, type LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import type { Simulation, StepId } from '@/lib/fulfillment/engine';
+import type { LucideIcon } from 'lucide-react';
+import type { Simulation } from '@/lib/fulfillment/engine';
 import { stateLabels, type Translate } from './text';
 
 export function IconButton({
@@ -10,32 +10,9 @@ export function IconButton({
   ...rest
 }: ComponentProps<'button'> & { title: string; icon: LucideIcon }) {
   return (
-    <button type="button" title={title} aria-label={title} className={'ib ' + className} {...rest}>
-      <Icon size={17} />
+    <button type="button" title={title} aria-label={title} className={('iconButton ' + className).trim()} {...rest}>
+      <Icon size={18} />
     </button>
-  );
-}
-export function Mark({ id, size = 18 }: { id: StepId; size?: number }) {
-  const Icon = {
-    order: ShoppingBag,
-    check: GitBranch,
-    reserve: Boxes,
-    ship: Truck,
-    email: Mail,
-    hold: Clock3,
-  }[id];
-  const tone = {
-    order: 'lav',
-    check: 'amber',
-    reserve: 'blue',
-    ship: 'aqua',
-    email: 'pink',
-    hold: 'slate',
-  }[id];
-  return (
-    <span className={'nodeIcon ' + tone}>
-      <Icon size={size} />
-    </span>
   );
 }
 export function Mono({ children }: { children: ReactNode }) {
@@ -45,15 +22,7 @@ export function Mono({ children }: { children: ReactNode }) {
     </bdi>
   );
 }
-export function Status({
-  value,
-  t,
-  children,
-}: {
-  value: keyof ReturnType<typeof stateLabels>;
-  t: Translate;
-  children?: ReactNode;
-}) {
+export function Status({ value, t, children }: { value: keyof ReturnType<typeof stateLabels>; t: Translate; children?: ReactNode }) {
   return (
     <span className={'status ' + value}>
       <i />
@@ -61,35 +30,36 @@ export function Status({
     </span>
   );
 }
+/** The four numbers that settle whether a retry was safe. */
 export function Stats({ sim, t }: { sim: Simulation; t: Translate }) {
-  const pairs = [
+  const pairs: [string, number][] = [
     [t('Reserved', 'المحجوز'), sim.reserved],
-    [t('Remaining', 'المتبقي'), sim.remaining],
+    [t('Left in stock', 'المتبقي'), sim.remaining],
     [t('Shipments', 'الشحنات'), Number(!!sim.shipment)],
-    [t('Ship attempts', 'محاولات الشحن'), sim.events.filter((e) => e.id === 'ship').length],
+    [t('Carrier calls', 'محاولات الشحن'), sim.events.filter((event) => event.id === 'ship').length],
   ];
   return (
-    <div className="stats">
-      {pairs.map(([label, n]) => (
+    <dl className="stats">
+      {pairs.map(([label, value]) => (
         <div key={label}>
-          <small>{label}</small>
-          <b>{n}</b>
+          <dt>{label}</dt>
+          <dd key={value}>{value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 export function Details({ rows }: { rows: [string, string | number][] }) {
   return (
-    <div className="kv">
+    <dl className="details">
       {rows.map(([key, value]) => (
         <div key={key}>
-          <span>{key}</span>
-          <strong>
+          <dt>{key}</dt>
+          <dd>
             <bdi>{value}</bdi>
-          </strong>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

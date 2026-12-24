@@ -83,7 +83,7 @@ export function ExecutionPanel({
       case 'warn':
         return 'text-warning bg-warning/10';
       case 'info':
-        return 'text-[#9cc9fb] bg-[#82bfff]/10';
+        return 'text-text bg-text/10';
       case 'debug':
         return 'text-text-muted bg-text-muted/10';
       default:
@@ -199,7 +199,7 @@ export function ExecutionPanel({
                     {log.level}
                   </span>
                   {log.nodeId && (
-                    <span className="text-primary shrink-0">[{log.nodeId.slice(0, 8)}]</span>
+                    <span className="text-text-muted shrink-0">{log.nodeId.slice(0, 8)}</span>
                   )}
                   <span className="text-text flex-1 break-words">{log.message}</span>
                 </div>

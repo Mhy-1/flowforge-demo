@@ -41,6 +41,7 @@ const storedRun = z
     finishedAt: timestamp.optional(),
     completedAt: timestamp.optional(),
     durationMs: z.number().finite().optional(),
+    taken: z.array(z.string()).optional(),
     createdAt: timestamp,
   })
   .passthrough();

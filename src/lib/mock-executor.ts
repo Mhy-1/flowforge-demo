@@ -3,6 +3,7 @@ import { getFlow, recordCompletedRun } from './mock-db';
 import { planWorkflow, previewBranch } from './plan-workflow';
 import { generateId } from './utils';
 import { libraryWrite } from './library-write';
+import { linksTaken } from './run-trace';
 import { workflowFile } from './workflow-file';
 
 interface ExecutionCallbacks {
@@ -231,6 +232,7 @@ export async function executeMockFlow(
     startedAt,
     finishedAt: new Date(endTime).toISOString(),
     durationMs,
+    taken: [...linksTaken(flow.edges, logs)],
     createdAt: startedAt,
   } satisfies Run;
   emitLog(

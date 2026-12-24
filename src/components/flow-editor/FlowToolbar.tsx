@@ -128,7 +128,7 @@ export function FlowToolbar({
             onChange={(e) => setEditName(e.target.value)}
             onBlur={handleNameSubmit}
             onKeyDown={handleKeyDown}
-            className="min-w-0 max-w-[55vw] sm:max-w-xs px-2 py-1 text-base sm:text-lg font-medium bg-background border border-border rounded focus:outline-none focus:ring-2 focus:ring-primary text-text"
+            className="min-w-0 max-w-[55vw] sm:max-w-xs px-2 py-1 text-base sm:text-lg font-medium bg-background border border-border rounded-xl text-text"
             autoFocus
           />
         ) : (
@@ -281,10 +281,8 @@ export function FlowToolbar({
           onClick={onRun}
           disabled={isRunning || isSaving}
           className={cn(
-            'flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 text-sm rounded-lg transition-colors',
-            isRunning
-              ? 'bg-warning/15 text-warning cursor-not-allowed'
-              : 'bg-primary hover:bg-primary-hover text-white',
+            'runFlow flex items-center gap-1.5 px-2.5 sm:px-5 py-1.5 text-sm transition-colors',
+            isRunning && 'cursor-not-allowed',
           )}
           aria-label={isRunning ? 'جاري التشغيل' : 'تشغيل'}
         >
