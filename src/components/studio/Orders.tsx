@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Cable, ChevronRight, Headphones, Speaker } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Simulation } from '@/lib/fulfillment/engine';
-import { sampleFor, samples } from '@/lib/fulfillment/orders';
+import { samples } from '@/lib/fulfillment/orders';
 import { historyLimit, type Workspace, type RunRecord } from '@/lib/fulfillment/session';
-import { amount, duration, stateLabels, statusOf, type Translate } from './text';
-import { Mono, Status } from './parts';
-import { Output } from './Output';
+import { amount, duration, headline, product, stateLabels, statusOf, type Translate } from './text';
+import { Mono, Stats, Status } from './parts';
+import { Parcel } from './Parcel';
 
 type ListProps = { t: Translate; workspace: Workspace };
 type FilterOption = [string, string, number];
@@ -51,10 +51,7 @@ export function Orders({ t, workspace, open }: { open: (id: string) => void } & 
   return (
     <main className="orders">
       <section className="queue">
-        <div className="deskHead">
-          <h1>{t('Order desk', 'إدارة الطلبات')}</h1>
-          <p>{t('Pick a sample order to inspect its workflow.', 'اختر طلبًا تجريبيًا لفحص مساره.')}</p>
-        </div>
+        <h1>{t('Orders', 'الطلبات')}</h1>
         <Filters
           value={filter}
           choose={setFilter}
@@ -64,54 +61,53 @@ export function Orders({ t, workspace, open }: { open: (id: string) => void } & 
             ['done', t('Completed', 'المكتملة'), done],
           ]}
         />
-        <div className="qRow columns">
+        <div className="orderRow columns" aria-hidden="true">
           <span>{t('Customer', 'العميل')}</span>
           <span>{t('Order', 'الطلب')}</span>
           <span>{t('Status', 'الحالة')}</span>
-          <span>{t('Subtotal', 'المجموع')} · USD</span>
+          <span>{t('Subtotal', 'المجموع')}</span>
         </div>
-        <div className="queueList" key={filter}>
+        <div className="rows" key={filter}>
           {list.map((s) => {
-            const i = s.input;
-            const Icon = { speaker: Speaker, headphones: Headphones, hub: Cable }[
-              sampleFor(i.id).product
-            ];
+            const input = s.input;
             return (
               <button
-                key={i.id}
-                data-act={'choose:' + i.id}
+                type="button"
+                key={input.id}
+                data-act={'choose:' + input.id}
                 onClick={() => choose(s)}
-                className={'qRow' + (s === selected ? ' selected' : '')}
+                className="orderRow"
                 aria-pressed={s === selected}
               >
-                <div className="person">
-                  <span className="nodeIcon">
-                    <Icon size={17} />
-                  </span>
-                  <div>
-                    <strong>
-                      <bdi>{i.name}</bdi>
-                    </strong>
-                    <small>
-                      <bdi>{i.city}</bdi>
-                    </small>
-                    <small className="mobileId">
-                      <Mono>{i.id}</Mono>
-                    </small>
-                  </div>
-                </div>
-                <Mono>{i.id}</Mono>
+                <span className="person">
+                  <b>
+                    <bdi>{input.name}</bdi>
+                  </b>
+                  <small>
+                    {input.qty} × {product(input, t)}
+                  </small>
+                </span>
+                <Mono>{input.id}</Mono>
                 <Status value={statusOf(s)} t={t} />
-                <b>
-                  <bdi dir="ltr">{amount(i.qty * i.price)}</bdi>
-                </b>
+                <Mono>{amount(input.qty * input.price)}</Mono>
               </button>
             );
           })}
-          {!list.length && <p className="empty">{t('No matching orders.', 'لا توجد طلبات مطابقة.')}</p>}
+          {!list.length && <p className="quiet">{t('No matching orders.', 'لا توجد طلبات مطابقة.')}</p>}
         </div>
       </section>
-      {selected && <Output sim={selected} t={t} open={() => open(selected.input.id)} />}
+      {selected && (
+        <aside className="preview" id="preview" aria-label={t('Selected order', 'الطلب المختار')}>
+          <Parcel sim={selected} t={t} />
+          <h2>{headline(selected, t).title}</h2>
+          <p>{headline(selected, t).note}</p>
+          <Stats sim={selected} t={t} />
+          <button type="button" className="solidButton" data-act={'open:' + selected.input.id} onClick={() => open(selected.input.id)}>
+            {t('Open in studio', 'فتح في الاستوديو')}
+            <ArrowRight size={17} className="flip" />
+          </button>
+        </aside>
+      )}
     </main>
   );
 }
@@ -127,50 +123,38 @@ export function History({
   for (const k of ['done', 'failed', 'backorder'] as const)
     options.push([k, stateLabels(t)[k], history.filter((r) => r.sim.status === k).length]);
   return (
-    <main className="historyPage">
-      <div className="deskHead">
-        <h1>{t('Run history', 'سجل التشغيل')}</h1>
-        <p>
-          {t(
-            'Shows up to ' +
-              historyLimit +
-              ' results. A retry updates the original run when it finishes. All times are simulated.',
-            'يعرض السجل آخر ' +
-              historyLimit +
-              ' نتيجة كحد أقصى، بما فيها الأمثلة. تُحدَّث النتيجة عند اكتمال إعادة المحاولة. الأوقات للمحاكاة.',
-          )}
-        </p>
-      </div>
+    <main className="runs">
+      <h1>{t('Runs', 'التشغيلات')}</h1>
+      <p className="note">
+        {t(
+          `The latest ${historyLimit} results. A retry finishes the run it belongs to instead of starting a new one.`,
+          `آخر ${historyLimit} نتيجة. إعادة المحاولة تُكمل تشغيلها نفسه ولا تبدأ تشغيلًا جديدًا.`,
+        )}
+      </p>
       <Filters options={options} value={filter} choose={setFilter} />
-      <div className="recordRow columns">
-        {[
-          t('Run', 'التشغيل'),
-          t('Customer', 'العميل'),
-          t('Order', 'الطلب'),
-          t('Outcome', 'النتيجة'),
-          t('Duration', 'المدة'),
-        ].map((label) => (
+      <div className="runRow columns" aria-hidden="true">
+        {[t('Run', 'التشغيل'), t('Customer', 'العميل'), t('Order', 'الطلب'), t('Outcome', 'النتيجة'), t('Duration', 'المدة')].map((label) => (
           <span key={label}>{label}</span>
         ))}
       </div>
-      {list.map((r) => (
-        <button key={r.no} className="recordRow" data-act={'record:' + r.no} onClick={() => inspect(r)}>
-          <Mono>#{r.no}</Mono>
-          <div className="hName">
-            <strong>
-              <bdi>{r.sim.input.name}</bdi>
-            </strong>
-            <small>{r.seed ? t('Sample', 'تجريبي') : t('This session', 'هذه الجلسة')}</small>
-          </div>
-          <Mono>{r.sim.input.id}</Mono>
-          <Status value={statusOf(r.sim)} t={t} />
-          <Mono>{duration(r.sim.elapsed)}</Mono>
-          <ChevronRight size={16} className="flip" />
-        </button>
-      ))}
-      {!list.length && (
-        <p className="empty">{t('No runs match this filter.', 'لا توجد تشغيلات مطابقة.')}</p>
-      )}
+      <div className="rows">
+        {list.map((record) => (
+          <button type="button" key={record.no} className="runRow" data-act={'record:' + record.no} onClick={() => inspect(record)}>
+            <Mono>#{record.no}</Mono>
+            <span className="person">
+              <b>
+                <bdi>{record.sim.input.name}</bdi>
+              </b>
+              <small>{record.seed ? t('Sample', 'مثال') : t('This session', 'هذه الجلسة')}</small>
+            </span>
+            <Mono>{record.sim.input.id}</Mono>
+            <Status value={statusOf(record.sim)} t={t} />
+            <Mono>{duration(record.sim.elapsed)}</Mono>
+            <ChevronRight size={16} className="flip" />
+          </button>
+        ))}
+      </div>
+      {!list.length && <p className="quiet">{t('No runs match this filter.', 'لا توجد تشغيلات مطابقة.')}</p>}
     </main>
   );
 }

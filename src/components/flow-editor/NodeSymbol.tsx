@@ -14,6 +14,7 @@ import {
   Send,
   Box,
   type LucideIcon,
+  type LucideProps,
 } from 'lucide-react';
 
 const symbols: Record<string, LucideIcon> = {
@@ -32,7 +33,7 @@ const symbols: Record<string, LucideIcon> = {
   'telegram-node': Send,
 };
 
-export function NodeSymbol({ type }: { type: string }) {
+export function NodeSymbol({ type, ...props }: { type: string } & Omit<LucideProps, 'type'>) {
   const SymbolIcon = Object.hasOwn(symbols, type) ? symbols[type] : Box;
-  return <SymbolIcon size={17} aria-hidden="true" />;
+  return <SymbolIcon size={17} aria-hidden="true" {...props} />;
 }

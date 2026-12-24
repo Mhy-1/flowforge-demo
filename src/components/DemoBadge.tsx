@@ -8,8 +8,8 @@ export function DemoBadge() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="demoInfo" onClick={() => setOpen(true)} aria-label="عن المحاكاة">
-        <CloudOff size={17} />
+      <button className="barItem demoInfo" onClick={() => setOpen(true)} aria-label="عن المحاكاة">
+        <CloudOff size={16} />
         <span>محاكاة محلية</span>
       </button>
       {open && (

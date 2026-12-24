@@ -1,5 +1,6 @@
 import type { Run, LogEntry } from '../types';
-import { planWorkflow } from '../lib/plan-workflow';
+import { planWorkflow, previewBranch } from '../lib/plan-workflow';
+import { linksTaken } from '../lib/run-trace';
 import { sampleFlows } from './mock-flows';
 
 // These fixed timestamps describe fictional examples, never the visitor’s activity.
@@ -17,7 +18,7 @@ function example(
   const time = (ms: number) => new Date(start + ms).toISOString();
   const logs: LogEntry[] = [];
   const error = failAt ? 'انتهت مهلة طلب HTTP التجريبي.' : undefined;
-  function log(at: number, nodeId: string, nodeName: string, message: string, failed = false) {
+  function log(at: number, nodeId: string, nodeName: string, message: string, failed = false, data?: unknown) {
     logs.push({
       id: id + '-' + logs.length,
       runId: id,
@@ -25,12 +26,14 @@ function example(
       nodeName,
       message,
       level: failed ? 'error' : 'info',
+      data,
       createdAt: time(at),
     });
   }
   log(0, 'system', 'النظام', 'بدء محاكاة ' + flow.name);
   nodes.forEach((n, index) => {
     const failed = n.id === failAt;
+    const branch = previewBranch(n);
     const elapsed = failed
       ? durationMs - 100
       : Math.round(((index + 1) * (durationMs - 150)) / nodes.length);
@@ -40,6 +43,7 @@ function example(
       n.data.label,
       failed ? error! : 'اكتملت محاكاة خطوة «' + n.data.label + '».',
       failed,
+      branch ? { result: branch === 'true', branch } : undefined,
     );
   });
   log(
@@ -61,6 +65,7 @@ function example(
     createdAt: startedAt,
     finishedAt: time(durationMs),
     durationMs,
+    taken: [...linksTaken(flow.edges, logs)],
   };
 }
 export const sampleRuns: Run[] = [

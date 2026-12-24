@@ -208,6 +208,8 @@ export interface Run {
   finishedAt?: string;
   completedAt?: string;
   durationMs?: number;
+  /** The links it went through, by id. Runs saved before this was recorded do not have it. */
+  taken?: string[];
   createdAt: string;
 }
 

@@ -45,7 +45,7 @@ export const stateLabels = (t: Translate) => ({
 });
 export const statusOf = (s: Simulation, playing = false) =>
   playing ? 'running' : s.status === 'running' ? 'paused' : s.status;
-const units = (n: number) => n + (n === 1 ? ' unit' : ' units');
+export const units = (n: number) => n + (n === 1 ? ' unit' : ' units');
 export function eventName(e: RunEvent, t: Translate) {
   if (e.status === 'failed') return t('Carrier unavailable', 'الناقل غير متاح');
   return {
@@ -156,40 +156,52 @@ export function describe(k: StepId, s: Simulation, t: Translate) {
           );
   }
 }
-export function message(s: Simulation, t: Translate) {
-  const n = s.input.qty - s.input.stock;
+/** The page's headline. It says what has just happened to this order, in the order's own numbers. */
+export function headline(s: Simulation, t: Translate): { title: string; note: string } {
+  const { qty, stock, failure } = s.input;
+  const missing = qty - stock;
+  const counted = (n: number) => t(units(n), String(n));
   if (s.status === 'failed')
-    return t(
-      'No shipment created. Retry with the same reservation.',
-      'لم تُنشأ شحنة. أعد المحاولة مع الاحتفاظ بالحجز.',
-    );
+    return {
+      title: t(`The carrier failed. ${units(s.reserved)} stay reserved.`, `تعطّل الناقل. الكمية ${s.reserved} ما زالت محجوزة.`),
+      note: t('A retry repeats the shipping step only. Stock is not touched again.', 'تكرر المحاولة خطوة الشحن وحدها، ولا يتغير المخزون مرة ثانية.'),
+    };
   if (s.status === 'backorder')
-    return t(
-      'Short by ' + units(n) + '. No stock reserved.',
-      'الكمية الناقصة ' + n + '. لم تُحجز أي كمية.',
-    );
+    return {
+      title: t('On hold. Nothing was reserved.', 'الطلب بانتظار التوريد. لم يُحجز شيء.'),
+      note: t(`The shelf is short by ${counted(missing)}.`, `ينقص المخزون ${counted(missing)}.`),
+    };
   if (s.status === 'done')
-    return s.message
-      ? s.attempt > 1
-        ? t('Retry succeeded. One reservation, one shipment.', 'نجحت الإعادة. حجز واحد وشحنة واحدة.')
-        : t(
-            'One shipment created. Receipt ready to preview.',
-            'أُنشئت شحنة واحدة. الإيصال جاهز للمعاينة.',
-          )
-      : t('One shipment created. Receipt preview is off.', 'أُنشئت شحنة واحدة. معاينة الإيصال معطّلة.');
-  if (s.status === 'ready' && s.input.failure && n <= 0)
-    return t(
-      'The first attempt will fail. Retry shipping without reserving stock again.',
-      'ستفشل محاولة الشحن الأولى. أعد المحاولة مع الاحتفاظ بالحجز.',
-    );
-  if (s.shipment) return t('Shipment created. Receipt pending.', 'أُنشئت الشحنة. الإيصال قيد الانتظار.');
-  if (s.reserved) return t('Stock reserved. Waiting for the carrier.', 'حُجزت الكمية بانتظار الناقل.');
-  if (n > 0)
-    return t('Stock is short. This order will go on hold.', 'المخزون ناقص. سينتقل الطلب إلى الانتظار.');
-  return s.status === 'running'
-    ? t('Draft label. Waiting for stock reservation.', 'مسودة ملصق بانتظار حجز الكمية.')
-    : t(
-        'Run this order or choose Carrier outage to test a retry.',
-        'شغّل الطلب أو اختر تعطّل الناقل لتجربة إعادة المحاولة.',
-      );
+    return s.attempt > 1
+      ? {
+          title: t('Shipped on the second try. Reserved once.', 'شُحن في المحاولة الثانية. حُجز مرة واحدة.'),
+          note: t(`${s.remaining} left on the shelf, exactly as after the first try.`, `بقي في المخزون ${s.remaining}، كما كان بعد المحاولة الأولى.`),
+        }
+      : {
+          title: t('Reserved once. Shipped once.', 'حُجز مرة. شُحن مرة.'),
+          note: t(`${s.shipment} is on its way to ${s.input.city}. ${s.remaining} left on the shelf.`, `الشحنة ${s.shipment} إلى ${s.input.city}. بقي في المخزون ${s.remaining}.`),
+        };
+  const last = s.events.at(-1)?.id;
+  if (last === 'ship') return { title: t('One label. One shipment.', 'ملصق واحد. شحنة واحدة.'), note: t('The receipt is next.', 'الإيصال هو الخطوة التالية.') };
+  if (last === 'reserve')
+    return { title: t(`${s.reserved} reserved. ${s.remaining} left.`, `حُجز ${s.reserved}. بقي ${s.remaining}.`), note: t('The stock is set aside before the carrier is asked.', 'يُحجز المخزون قبل طلب الناقل.') };
+  if (last === 'check')
+    return missing > 0
+      ? { title: t(`${stock} on the shelf. ${qty} needed.`, `في المخزون ${stock}. المطلوب ${qty}.`), note: t('This order takes the other way out.', 'يسلك الطلب الفرع الآخر.') }
+      : { title: t(`${stock} on the shelf. ${qty} needed.`, `في المخزون ${stock}. المطلوب ${qty}.`), note: t('Enough to go on.', 'الكمية تكفي للمتابعة.') };
+  if (last === 'order') return { title: t('Order accepted.', 'استُلم الطلب.'), note: t('Next, the shelf.', 'التالي فحص المخزون.') };
+  if (missing > 0)
+    return {
+      title: t(`${counted(missing)} short. This one has to wait.`, `ينقص الطلب ${counted(missing)}. عليه أن ينتظر.`),
+      note: t('Run it and check that nothing gets reserved.', 'شغّله وتأكد أن شيئًا لا يُحجز.'),
+    };
+  if (failure)
+    return {
+      title: t('The carrier will fail once. Watch the stock.', 'سيتعطل الناقل مرة. راقب المخزون.'),
+      note: t('It breaks after the stock is reserved. Then retry.', 'يحدث العطل بعد حجز المخزون. بعدها أعد المحاولة.'),
+    };
+  return {
+    title: t('Reserve once. Ship once. Even when it breaks.', 'احجز مرة. اشحن مرة. حتى لو تعطّل.'),
+    note: t('Run a fictional order, then take the carrier offline and see what happens to the stock.', 'شغّل طلبًا تجريبيًا، ثم عطّل الناقل وشاهد ما يحدث للمخزون.'),
+  };
 }

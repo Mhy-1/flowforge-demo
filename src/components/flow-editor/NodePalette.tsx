@@ -11,7 +11,7 @@ import { ChevronDown } from 'lucide-react';
 import { NodeSymbol } from './NodeSymbol';
 import { cn } from '@/lib/utils';
 import type { NodeDefinition, NodeCategory } from '@/types';
-import { categoryColor, categoryConfig } from './types';
+import { categoryConfig } from './types';
 
 interface NodePaletteProps {
   nodes: NodeDefinition[];
@@ -110,7 +110,7 @@ export function NodePalette({
     <div
       className={cn(
         'flex-col',
-        isSheet ? 'flex w-full' : 'w-64 border-r border-border bg-surface h-full hidden lg:flex',
+        isSheet ? 'flex w-full' : 'w-64 border-e border-border bg-surface h-full hidden lg:flex',
       )}
     >
       {/* Header */}
@@ -141,7 +141,7 @@ export function NodePalette({
               setSearchQuery(e.target.value);
               if (e.target.value.trim()) setExpandedCategories(new Set(categoryOrder));
             }}
-            className="w-full pr-9 pl-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full pr-9 pl-3 py-2 text-sm bg-background border border-border rounded-xl text-text placeholder:text-text-muted"
           />
         </div>
       </div>
@@ -198,7 +198,7 @@ export function NodePalette({
                           : 'cursor-grab active:cursor-grabbing',
                       )}
                     >
-                      <span className="nodeSymbol" style={{ color: categoryColor[category] }}>
+                      <span className="nodeSymbol">
                         <NodeSymbol type={node.id} />
                       </span>
                       <div className="flex-1 min-w-0">

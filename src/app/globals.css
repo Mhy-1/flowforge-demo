@@ -2,217 +2,154 @@
 @tailwind components;
 @tailwind utilities;
 
-/* =============================================
-   FlowForge Demo - Global Styles (RTL Arabic)
-   ============================================= */
+/*
+ * Paper, ink and one colour. Lime is packing tape, and tape is work that has been
+ * done. The studio, the library and the editor all read their colours from here.
+ */
+
+:root {
+  --paper: #f3f3ef;
+  --card: #ffffff;
+  --ink: #111113;
+  --ink-2: #595a5f;
+  --ink-3: #8b8c91;
+  --line: rgb(17 17 19 / 0.11);
+  --line-strong: rgb(17 17 19 / 0.22);
+  --lime: #c9f73a;
+  --red: #d5281c;
+  --red-soft: #ffeae7;
+  --amber: #8f5600;
+  --amber-soft: #fdf0d2;
+
+  --ui: var(--geist), system-ui, sans-serif;
+  --big: var(--geist), system-ui, sans-serif;
+  --code: var(--geist-mono), ui-monospace, monospace;
+  --gutter: clamp(16px, 2.2vw, 36px);
+  --settle: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+[lang='ar'] {
+  --ui: var(--geist), var(--plex-arabic), system-ui, sans-serif;
+  --big: var(--geist), var(--alexandria), system-ui, sans-serif;
+}
 
 @layer base {
-  :root {
-    --surface: 21 23 31;
-    --border: 43 46 60;
-    --primary: 180 160 255;
-    --background: 13 15 21;
-  }
-
   * {
     @apply border-border;
-  }
-
-  html {
-    --font-cairo: Arabic;
-    --font-mono: Mono;
-  }
-
-  body {
-    @apply bg-background text-text antialiased;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    line-height: 1.7;
-  }
-
-  /* Arabic typography improvements */
-  h1, h2, h3, h4, h5, h6 {
-    line-height: 1.4;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    @apply w-2 h-2;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-surface;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-border-accent;
-  }
-
-  /* Firefox scrollbar */
-  * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(var(--border)) rgb(var(--surface));
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--lime);
+    color: var(--ink);
   }
 }
 
-/* =============================================
-   React Flow Custom Styles
-   ============================================= */
+/* The bar at the top of every page */
 
-.react-flow__pane {
-  cursor: grab;
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 68px;
+  padding: 0 var(--gutter);
+  font-size: 15px;
 }
-
-.react-flow__pane.dragging {
-  cursor: grabbing;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: 640 20px/1 var(--geist), sans-serif;
+  letter-spacing: -0.045em;
 }
-
-/* Node base styling - remove default backgrounds */
-.react-flow__node {
-  background: transparent !important;
+.brand .logo {
+  width: 25px;
+  height: 25px;
 }
-
-/* Edge styles */
-.react-flow__edge-path {
-  stroke-width: 2;
+.bar nav {
+  display: flex;
+  gap: 2px;
+  margin-inline: 22px auto;
 }
-
-.react-flow__edge.selected .react-flow__edge-path,
-.react-flow__edge:hover .react-flow__edge-path {
-  stroke: rgb(var(--primary)) !important;
+.bar :is(nav button, nav a, .barItem) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s;
 }
-
-.react-flow__edge.animated .react-flow__edge-path {
-  stroke-dasharray: 5;
-  animation: dash 0.5s linear infinite;
+.bar :is(nav button, nav a, .barItem):hover {
+  background: rgb(17 17 19 / 0.055);
+  color: var(--ink);
 }
-
-@keyframes dash {
-  to {
-    stroke-dashoffset: -10;
-  }
+.bar nav :is([aria-pressed='true'], [aria-current]) {
+  background: var(--ink);
+  color: #fff;
 }
-
-/* Connection line */
-.react-flow__connection-line {
-  stroke: rgb(var(--primary));
-  stroke-width: 2;
-}
-
-/* Controls styling */
-.react-flow__controls {
-  @apply bg-surface border border-border rounded-lg shadow-lg overflow-hidden;
-}
-
-.react-flow__controls-button {
-  @apply bg-surface border-none text-text-muted fill-current;
-  width: 28px;
-  height: 28px;
-}
-
-.react-flow__controls-button:hover {
-  @apply bg-surface-hover text-text;
-}
-
-.react-flow__controls-button svg {
-  max-width: 14px;
-  max-height: 14px;
-}
-
-/* MiniMap styling */
-.react-flow__minimap {
-  @apply bg-surface border border-border rounded-lg shadow-lg overflow-hidden;
-}
-
-/* Minimap is supplementary detail - hide below desktop so it doesn't compete
-   with the canvas and zoom controls for scarce mobile/tablet screen space */
-@media (max-width: 1023px) {
-  .react-flow__minimap {
-    display: none;
-  }
-}
-
-.react-flow__minimap-mask {
-  fill: rgba(10, 10, 15, 0.8);
-}
-
-/* Background */
-.react-flow__background {
-  background-color: rgb(var(--background));
-}
-
-/* Attribution hide */
-.react-flow__attribution {
-  display: none !important;
-}
-
-/* =============================================
-   RTL Utilities
-   ============================================= */
-
-/* Icon flip for directional icons (arrows, chevrons) */
-.rtl-flip {
+[dir='rtl'] .bar .outward {
   transform: scaleX(-1);
 }
 
-/* RTL scrollbar positioning */
-[dir="rtl"] ::-webkit-scrollbar {
-  direction: ltr;
+/* The line at the foot of every page */
+
+.fineLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 26px var(--gutter) 40px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.fineLine a {
+  color: var(--ink);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+.fineLine a:hover {
+  text-decoration: underline;
 }
 
-/* React Flow RTL adjustments */
-[dir="rtl"] .react-flow__controls {
-  right: 10px;
-  left: auto;
-}
-
-[dir="rtl"] .react-flow__minimap {
-  left: 10px;
-  right: auto;
-  width: 150px;
-}
-
-/* =============================================
-   Responsive Design
-   ============================================= */
-
-/* Mobile (< 640px) */
-@media (max-width: 639px) {
-  button,
-  a,
-  select {
-    min-height: 44px;
+@media (max-width: 960px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
   }
-
-  /* Typography adjustments */
-  h1 {
-    @apply text-xl;
+  .bar nav {
+    order: 5;
+    width: 100%;
+    margin-inline: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-
-  h2 {
-    @apply text-lg;
+  .bar nav > * {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .bar :is(nav button, nav a, .barItem) {
+    height: 44px;
+  }
+  .bar .brand + nav + .barItem {
+    margin-inline-start: auto;
+  }
+  .bar > .barItem {
+    padding: 0 10px;
   }
 }
-
-@font-face { font-family: Arabic; font-weight: 400; font-display: swap; src: url("/fonts/arabic.ttf") format("truetype"); }
-@font-face { font-family: Space; font-weight: 300 700; font-display: swap; src: url("/fonts/space.ttf") format("truetype"); }
-@font-face { font-family: Manrope; font-weight: 200 800; font-display: swap; src: url("/fonts/manrope.ttf") format("truetype"); }
-@font-face { font-family: Mono; font-weight: 100 800; font-display: swap; src: url("/fonts/mono.ttf") format("truetype"); }
-
-.react-flow .react-flow__controls .react-flow__controls-button {
-  background-color: #202431;
-  color: #dddff1;
-  fill: currentColor;
-  border-color: #363949;
-}
-.react-flow .react-flow__controls .react-flow__controls-button:hover {
-  background-color: #35324a;
-}
-
-/* React Flow owns handle transforms. Hover changes color without moving the hit target. */
-.builder .react-flow .react-flow__handle { transition-property:background-color,border-color; }
-.builder .react-flow .react-flow__handle:before {content:'';position:absolute;inset:-5px;border-radius:50%}
-.builder .react-flow .react-flow__handle:hover { box-shadow:0 2px 5px #080a1270; }

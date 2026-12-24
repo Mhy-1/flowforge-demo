@@ -107,14 +107,14 @@ export function ImportFlowDialog({ isOpen, onClose, onImported }: ImportFlowDial
   return (
     <Modal title="استيراد مسار" onClose={onClose}>
       {/* Content */}
-      <div className="p-4 space-y-4">
+      <div className="pt-3 space-y-4">
         {/* Drop Zone */}
         <div
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           className={cn(
-            'border-2 border-dashed rounded-lg p-6 text-center transition-colors',
+            'border border-dashed rounded-2xl p-6 text-center transition-colors',
             isDragging
               ? 'border-primary bg-primary-muted/20'
               : 'border-border hover:border-border-accent',
@@ -168,7 +168,7 @@ export function ImportFlowDialog({ isOpen, onClose, onImported }: ImportFlowDial
           }}
           placeholder='{"name": "My Flow", "nodes": [...], "edges": [...]}'
           rows={6}
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono resize-none"
+          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-2xl text-text placeholder:text-text-muted font-mono resize-none"
         />
 
         {/* Error Message */}
@@ -190,19 +190,9 @@ export function ImportFlowDialog({ isOpen, onClose, onImported }: ImportFlowDial
         )}
       </div>
 
-      {/* Footer */}
-      <div className="flex items-center justify-end gap-3 p-4 border-t border-border-subtle">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 text-sm text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
-        >
-          إلغاء
-        </button>
-        <button
-          onClick={handleImport}
-          disabled={!jsonInput.trim()}
-          className="px-4 py-2 text-sm bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
-        >
+      <div className="libraryActions">
+        <button onClick={onClose}>إلغاء</button>
+        <button onClick={handleImport} disabled={!jsonInput.trim()}>
           استيراد المسار
         </button>
       </div>

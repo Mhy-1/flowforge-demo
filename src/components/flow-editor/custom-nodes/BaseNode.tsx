@@ -11,7 +11,6 @@ import { memo, type ReactNode } from 'react';
 import { Check, LoaderCircle, X } from 'lucide-react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { FlowEditorNode, NodeExecutionStatus } from '../types';
-import { categoryColor } from '../types';
 
 interface BaseNodeProps extends NodeProps<FlowEditorNode> {
   children?: ReactNode;
@@ -40,7 +39,7 @@ function BaseNodeComponent({ data, showInput = true, showOutput = true, children
       {showInput && <Handle type="target" position={Position.Left} id="input" />}
 
       <div className="flowNodeHead">
-        <span className="nodeSymbol" style={{ color: categoryColor[data.category] }}>
+        <span className="nodeSymbol">
           <NodeSymbol type={data.nodeType} />
         </span>
         <span className="flowNodeName" title={data.label}>

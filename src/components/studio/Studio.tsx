@@ -1,317 +1,211 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useState } from 'react';
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ChevronsUpDown,
-  CloudOff,
-  History as HistoryIcon,
-  Languages,
-  LayoutDashboard,
-  Pause,
-  Play,
-  RotateCcw,
-  RotateCw,
-  SlidersHorizontal,
-  StepForward,
-  Workflow,
-} from 'lucide-react';
-import {
-  complete,
-  initialWorkspace,
-  preset,
-  scenario,
-  studioReducer,
-  type Scenario,
-} from '@/lib/fulfillment/session';
-import { type OrderInput, type StepId } from '@/lib/fulfillment/engine';
-import { translate, type Language } from './text';
+import { ArrowUpRight, ChevronDown, Languages } from 'lucide-react';
+import { complete, initialWorkspace, studioReducer } from '@/lib/fulfillment/session';
+import { nextStep, type OrderInput, type StepId } from '@/lib/fulfillment/engine';
 import { Brand } from '@/components/Brand';
-import { IconButton, Mono } from './parts';
+import { headline, product, translate, type Language } from './text';
+import { Mono, Stats } from './parts';
 import { Orders, History } from './Orders';
-import Graph from './Graph';
-import { Output, type OutputMode } from './Output';
-import { Inspector, InspectorDialog, type Drawer, type Pane } from './Inspector';
+import { Flow } from './Flow';
+import { Parcel } from './Parcel';
+import { Dock } from './Dock';
+import { RunCard, StepCard } from './Bench';
+import { PaperCard } from './Papers';
+import { StudioDialog, type Drawer } from './Dialogs';
 
 type Page = 'edit' | 'dash' | 'history';
 type Start = { page: Page; lang: Language };
+
+/** How long a step stays on screen. The packing of the parcel needs the longest look. */
+const pace: Record<StepId, number> = { order: 520, check: 760, reserve: 760, ship: 1720, email: 1150, hold: 760 };
+
 export default function Studio({ initial = { page: 'edit', lang: 'en' } }: { initial?: Start }) {
   const [{ workspace, playing }, dispatch] = useReducer(studioReducer, undefined, () => ({
     workspace: initialWorkspace(),
     playing: false,
   }));
-  const setPlaying = useCallback(
-    (enabled: boolean) => dispatch({ type: enabled ? 'play' : 'pause' }),
-    [],
-  );
   const [page, setPage] = useState<Page>(initial.page);
   const [lang, setLang] = useState<Language>(initial.lang);
-  const [pane, setPane] = useState<Pane>('data');
-  const [mode, setMode] = useState<OutputMode>('parcel');
   const [drawer, setDrawer] = useState<Drawer | null>(null);
-  const [generation, resetLayout] = useReducer((n: number) => n + 1, 0);
   const entry = workspace.orders[workspace.current];
   const { sim, focus } = entry;
   const t = translate(lang),
     rtl = lang === 'ar';
-  const pages = [
-    ['dash', LayoutDashboard, t('Orders', 'الطلبات')],
-    ['edit', Workflow, t('Editor', 'المحرّر')],
-    ['history', HistoryIcon, t('Run history', 'سجل التشغيل')],
-  ] as const;
+  const { title, note } = headline(sim, t);
+  const pause = () => dispatch({ type: 'pause' });
 
-  const runLabel = playing
-    ? t('Pause', 'إيقاف مؤقت')
-    : sim.status === 'failed'
-      ? t('Retry shipping', 'إعادة المحاولة')
-      : sim.status === 'running'
-        ? t('Resume', 'متابعة')
-        : sim.status === 'ready'
-          ? t('Run workflow', 'تشغيل المسار')
-          : t('Run again', 'تشغيل مجددًا');
-  const RunIcon = playing ? Pause : sim.status === 'failed' ? RotateCw : Play;
-  const inspect = useCallback(
-    (index: number) => {
-      setPlaying(false);
-      setDrawer({ type: 'event', index });
-    },
-    [setPlaying],
-  );
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
   }, [lang, rtl]);
   useEffect(() => {
-    if (!playing) return;
-    const handle = window.setTimeout(
-      () => {
-        dispatch({ type: 'advance' });
-      },
-      sim.events.length === 0 ? 410 : 650,
-    );
+    const step = nextStep(sim);
+    if (!playing || !step) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const handle = window.setTimeout(() => dispatch({ type: 'advance' }), calm ? 260 : pace[step]);
     return () => clearTimeout(handle);
   }, [playing, sim]);
-  function navigate(view: Page, id?: string) {
-    setPlaying(false);
-    setDrawer(null);
-    if (id) {
-      dispatch({ type: 'open', id });
-      setMode('parcel');
-      setPane('data');
-    }
-    setPage(view);
-    window.scrollTo(0, 0);
+
+  function remember(key: string, value: string) {
     const url = new URL(location.href);
-    url.searchParams.set('view', view);
+    url.searchParams.set(key, value);
     window.history.replaceState(null, '', url);
   }
-  function select(key: StepId) {
-    setPlaying(false);
-    dispatch({ type: 'select', step: key });
-    if (pane !== 'io') setPane('data');
-    if (key === 'ship' || key === 'email') setMode(key === 'ship' ? 'parcel' : 'receipt');
+  function navigate(view: Page, id?: string) {
+    pause();
+    setDrawer(null);
+    if (id) dispatch({ type: 'open', id });
+    setPage(view);
+    window.scrollTo(0, 0);
+    remember('view', view);
   }
-  function configure(input: OrderInput, key?: StepId) {
-    setPlaying(false);
-    dispatch({ type: 'configure', input, focus: key });
-    setPane('data');
-    if (key) setMode('parcel');
-  }
-  const inspectProps = {
+  const change = (input: OrderInput, step?: StepId) => {
+    pause();
+    dispatch({ type: 'configure', input, focus: step });
+  };
+  const fields = {
     entry,
     t,
     playing,
-    change: configure,
-    restore: (e: typeof entry) => dispatch({ type: 'restore', entry: e }),
+    change,
+    restore: (previous: typeof entry) => dispatch({ type: 'restore', entry: previous }),
   };
-  // Keep focus and visible validation on an invalid field. A pointer click otherwise
-  // blurs it before the click event and would run the previous valid quantity.
-  function keepInvalidField(e: React.PointerEvent<HTMLButtonElement>) {
-    if (document.activeElement instanceof HTMLInputElement && !document.activeElement.validity.valid) {
-      e.preventDefault();
-    }
-  }
   function invalidInput() {
-    const target = document.querySelector<HTMLInputElement>('.forge input:invalid');
-    if (!target) return false;
-    target.focus();
-    return true;
+    const field = document.querySelector<HTMLInputElement>('.dock input:invalid');
+    field?.focus();
+    return !!field;
   }
-  function start() {
+  const run = useCallback(() => {
     if (invalidInput()) return;
-    if (playing) {
-      setPlaying(false);
-      return;
-    }
+    if (playing) return dispatch({ type: 'pause' });
     if (complete(sim)) dispatch({ type: 'restart' });
-    setPlaying(true);
-    setPane('log');
-    setMode('parcel');
-  }
+    dispatch({ type: 'play' });
+  }, [playing, sim]);
+
+  const pages: [Page, string][] = [
+    ['edit', t('Studio', 'الاستوديو')],
+    ['dash', t('Orders', 'الطلبات')],
+    ['history', t('Runs', 'التشغيلات')],
+  ];
   return (
     <div className="forge" dir={rtl ? 'rtl' : 'ltr'} lang={lang}>
-      <header>
-        <button className="brand" dir="ltr" aria-label="FlowForge" onClick={() => navigate('dash')}>
+      <header className="bar">
+        <button type="button" className="brand" dir="ltr" aria-label="FlowForge" onClick={() => navigate('edit')}>
           <Brand />
         </button>
-        <div className="rule" />
         <nav aria-label={t('Workspace', 'مساحة العمل')}>
-          {pages.map(([key, Icon, label]) => (
-            <button
-              data-act={key}
-              key={key}
-              className={'navbtn ' + (page === key ? 'active' : '')}
-              aria-pressed={page === key}
-              onClick={() => navigate(key)}
-            >
-              <Icon size={16} />
+          {pages.map(([key, label]) => (
+            <button type="button" data-act={key} key={key} aria-pressed={page === key} onClick={() => navigate(key)}>
               {label}
             </button>
           ))}
+          <a href="/library" title={t('Build your own workflow, in Arabic', 'ابنِ مسارك بنفسك')}>
+            {t('Builder', 'المنشئ')}
+            <ArrowUpRight size={14} className="outward" />
+          </a>
         </nav>
-        <div className="sp" />
-        <a
-          href="/library"
-          target="_blank"
-          rel="noopener"
-          className="libraryLink"
-          title={t('Free-form builder · Arabic · New tab', 'محرّر المسارات الحر في تبويب جديد')}
-        >
-          {t('Flow library', 'مكتبة المسارات')}
-          <ArrowUpRight size={15} />
+        <a className="barItem" href="https://github.com/Mhy-1/flowforge-demo" target="_blank" rel="noopener noreferrer">
+          {t('Source', 'الكود')}
+          <ArrowUpRight size={14} className="outward" />
         </a>
-        <span className="local">
-          <CloudOff size={15} />
-          {t('Local simulation', 'محاكاة محلية')}
-        </span>
         <button
-          className="lang"
+          type="button"
+          className="barItem"
           data-act="language"
           onClick={() => {
             const next = rtl ? 'en' : 'ar';
             setLang(next);
-            const url = new URL(location.href);
-            url.searchParams.set('lang', next);
-            window.history.replaceState(null, '', url);
+            remember('lang', next);
           }}
         >
           <Languages size={16} />
-          {t('العربية', 'English')}
+          <span lang={rtl ? 'en' : 'ar'}>{t('العربية', 'English')}</span>
         </button>
       </header>
-      {page === 'edit' ? (
-        <>
-          <div className="toolbar" role="region" aria-label={t('Simulation controls', 'أدوات المحاكاة')}>
-            <div className="ident">
-              <h1 className="smallbrand">
-                <Workflow size={17} />
-                {t('Order fulfillment', 'تجهيز الطلبات')}
-              </h1>
-              <i className="rule" />
-              <button className="orderId" onClick={() => navigate('dash')}>
-                <Mono>{sim.input.id}</Mono>
-                <ChevronsUpDown size={15} />
-              </button>
-            </div>
-            <span className="sp" />
-            <div className="buttons">
-              <label className="scenario">
-                <span className="scenarioName">{t('Scenario', 'السيناريو')}</span>
 
-                <select
-                  data-field="scenario"
-                  aria-label={t('Test scenario', 'حالة التجربة')}
-                  value={scenario(sim.input)}
-                  disabled={playing}
-                  onChange={(e) => {
-                    const key = e.target.value as Scenario;
-                    configure(preset(sim.input, key), key === 'fail' ? 'ship' : 'check');
-                  }}
-                >
-                  <option value="ok">{t('In stock', 'مخزون كافٍ')}</option>
-                  <option value="hold">{t('Low stock', 'مخزون ناقص')}</option>
-                  <option value="fail">{t('Carrier outage', 'تعطّل الناقل')}</option>
-                </select>
-                <ChevronDown className="i" size={14} />
-              </label>
-              <IconButton
-                icon={SlidersHorizontal}
-                data-act="settings"
-                title={t('Simulation settings', 'إعدادات المحاكاة')}
-                onClick={() => {
-                  setPlaying(false);
-                  setDrawer({ type: 'settings' });
-                }}
-              />
-              <IconButton
-                icon={RotateCcw}
-                data-act="reset"
-                title={t('Reset sample', 'استعادة الطلب')}
-                onClick={() => {
-                  setPlaying(false);
-                  dispatch({ type: 'reset' });
-                  setPane('data');
-                  setMode('parcel');
-                  resetLayout();
-                }}
-              />
-              <IconButton
-                icon={StepForward}
-                data-act="step"
-                onPointerDown={keepInvalidField}
-                title={t('Next step', 'الخطوة التالية')}
-                disabled={playing || complete(sim)}
-                onClick={() => {
-                  if (invalidInput()) return;
-                  setPane('log');
-                  dispatch({ type: 'advance' });
-                }}
-              />
-              <button
-                className="primary go"
-                data-act="run"
-                onPointerDown={keepInvalidField}
-                onClick={start}
-              >
-                <RunIcon size={16} className={RunIcon === Play ? 'filled' : ''} />
-                {runLabel}
+      {page === 'edit' ? (
+        <main className="studio">
+          <h1 className="unseen">{t('FlowForge order studio', 'استوديو الطلبات في FlowForge')}</h1>
+          <section className="stage" data-status={sim.status} aria-label={t('Current order', 'الطلب الحالي')}>
+            <div className="lead">
+              <button type="button" className="orderChip" onClick={() => navigate('dash')} title={t('Choose another order', 'اختر طلبًا آخر')}>
+                <Mono>{sim.input.id}</Mono>
+                <span>
+                  <i>
+                    <bdi>{sim.input.name}</bdi> ·{' '}
+                  </i>
+                  {sim.input.qty} × {product(sim.input, t)}
+                </span>
+                <ChevronDown size={15} />
               </button>
+              <div role="status">
+                <p className="headline" key={title}>
+                  {title.split(/(?<=\.) /).map((sentence) => (
+                    <span key={sentence}>{sentence}&nbsp;</span>
+                  ))}
+                </p>
+                <p className="note">{note}</p>
+              </div>
             </div>
+            <Parcel sim={sim} t={t} />
+            <Flow
+              sim={sim}
+              t={t}
+              rtl={rtl}
+              playing={playing}
+              focus={focus}
+              retry={run}
+              select={(step) => {
+                pause();
+                dispatch({ type: 'select', step });
+              }}
+            />
+          </section>
+          <Dock
+            {...fields}
+            run={run}
+            reset={() => {
+              pause();
+              dispatch({ type: 'reset' });
+            }}
+            step={() => {
+              if (!invalidInput()) dispatch({ type: 'advance' });
+            }}
+          />
+          <Stats sim={sim} t={t} />
+          <div className="bench">
+            <RunCard
+              sim={sim}
+              t={t}
+              playing={playing}
+              inspect={(index) => {
+                pause();
+                setDrawer({ type: 'event', index });
+              }}
+            />
+            <PaperCard sim={sim} t={t} />
+            <StepCard {...fields} />
           </div>
-          <main className="studio">
-            <section className="workspace" aria-label={t('Order workflow', 'مسار الطلب')}>
-              <Graph
-                key={generation}
-                sim={sim}
-                t={t}
-                rtl={rtl}
-                playing={playing}
-                focus={focus}
-                select={select}
-              />
-              <Inspector {...inspectProps} pane={pane} setPane={setPane} inspect={inspect} />
-            </section>
-            <Output sim={sim} t={t} mode={mode} setMode={setMode} />
-          </main>
-        </>
+          <footer className="fineLine">
+            <span>
+              {t(
+                'Fictional orders and simulated times. Nothing is sent, and a reload brings every sample back.',
+                'طلبات تجريبية وأوقات محاكاة. لا يُرسل شيء، وتعود الأمثلة كلها عند تحديث الصفحة.',
+              )}
+            </span>
+            <a href="https://mdajam.com" target="_blank" rel="noopener noreferrer">
+              {t('Mshary Dajam', 'مشاري دعجم')}
+            </a>
+          </footer>
+        </main>
       ) : page === 'dash' ? (
         <Orders workspace={workspace} t={t} open={(id) => navigate('edit', id)} />
       ) : (
-        <History
-          workspace={workspace}
-          t={t}
-          inspect={(record) => setDrawer({ type: 'record', record })}
-        />
+        <History workspace={workspace} t={t} inspect={(record) => setDrawer({ type: 'record', record })} />
       )}
-      {drawer && (
-        <InspectorDialog
-          {...inspectProps}
-          drawer={drawer}
-          close={() => setDrawer(null)}
-          open={(id) => navigate('edit', id)}
-        />
-      )}
+      {drawer && <StudioDialog drawer={drawer} entry={entry} t={t} close={() => setDrawer(null)} open={(id) => navigate('edit', id)} />}
     </div>
   );
 }

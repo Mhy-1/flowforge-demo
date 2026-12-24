@@ -6,7 +6,7 @@
  * Main React Flow canvas with zoom, pan, minimap, and connection handling
  */
 
-import { useCallback, useRef, useEffect, useState, type DragEvent } from 'react';
+import { useCallback, useMemo, useRef, useEffect, useState, type DragEvent } from 'react';
 import {
   ReactFlow,
   Background,
@@ -24,7 +24,7 @@ import '@xyflow/react/dist/style.css';
 
 import { cn } from '@/lib/utils';
 import { nodeTypes } from './custom-nodes';
-import { categoryColor, type FlowEditorNode, type FlowEditorEdge, type FlowNodeData } from './types';
+import { type FlowEditorNode, type FlowEditorEdge, type FlowNodeData } from './types';
 import type { NodeDefinition } from '@/types';
 
 type FlowInstance = ReactFlowInstance<FlowEditorNode, FlowEditorEdge>;
@@ -42,6 +42,8 @@ interface FlowCanvasProps {
   onNodeAdd: (nodeType: string, position: { x: number; y: number }, data: FlowNodeData) => void;
   className?: string;
   locked?: boolean;
+  /** Links the latest run went through. */
+  taken: Set<string>;
 }
 
 export function FlowCanvas({
@@ -57,6 +59,7 @@ export function FlowCanvas({
   onNodeAdd,
   className,
   locked = false,
+  taken,
 }: FlowCanvasProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const reactFlowInstance = useRef<FlowInstance | null>(null);
@@ -133,6 +136,14 @@ export function FlowCanvas({
     [nodeDefinitions, onNodeAdd],
   );
 
+  // The same tape as in the studio: laid along every link the run took, torn before a step that failed.
+  const tapedEdges = useMemo(() => {
+    const failed = new Set(nodes.filter(({ data }) => data.executionStatus === 'error').map(({ id }) => id));
+    return edges.map((edge) =>
+      taken.has(edge.id) ? { ...edge, className: failed.has(edge.target) ? 'torn' : 'taped' } : edge,
+    );
+  }, [nodes, edges, taken]);
+
   const isValidConnection = useCallback(
     (connection: Connection | FlowEditorEdge) => {
       if (connection.source === connection.target) {
@@ -180,7 +191,7 @@ export function FlowCanvas({
     >
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={tapedEdges}
         nodeTypes={nodeTypes as NodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
@@ -201,19 +212,11 @@ export function FlowCanvas({
         defaultEdgeOptions={{
           type: 'default',
           animated: false,
-          style: {
-            stroke: '#8478bd',
-            strokeWidth: 2,
-          },
-        }}
-        connectionLineStyle={{
-          stroke: '#b4a0ff',
-          strokeWidth: 2,
         }}
         proOptions={{ hideAttribution: true }}
         className="bg-background"
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1.7} color="#343849" />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1.7} color="#d3d2ca" />
 
         <Controls
           showZoom={true}
@@ -224,8 +227,8 @@ export function FlowCanvas({
         />
 
         <MiniMap
-          nodeColor={(node: FlowEditorNode) => categoryColor[node.data.category]}
-          maskColor="rgb(13 15 21 / 0.78)"
+          nodeColor="#111113"
+          maskColor="rgb(243 243 239 / 0.75)"
           position="bottom-left"
           className="!bg-surface !border-border !shadow-lg"
           style={{ width: 150, height: 100 }}
@@ -233,7 +236,7 @@ export function FlowCanvas({
 
         {nodes.length === 0 && (
           <Panel position="top-center" className="mt-20 pointer-events-none">
-            <div className="text-center p-8 bg-surface/80 backdrop-blur-sm rounded-xl border border-border-subtle">
+            <div className="text-center p-8 bg-surface rounded-3xl border border-border-subtle">
               <div className="w-16 h-16 rounded-full bg-primary-muted flex items-center justify-center mx-auto mb-4">
                 <svg
                   className="w-8 h-8 text-primary"

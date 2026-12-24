@@ -16,7 +16,7 @@ export default function LibraryShell({ children }: { children: React.ReactNode }
     };
   }, []);
   return (
-    <div lang="ar" dir="rtl" className="libraryShell font-sans">
+    <div lang="ar" dir="rtl" className="libraryShell">
       {message && (
         <p role="status" className="storageWarning">
           {message}

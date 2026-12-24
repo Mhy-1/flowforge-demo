@@ -4,16 +4,26 @@ const click = (p: Page, id: string) => action(p, id).click();
 async function ready(p: Page, view = '') {
   await p.goto('/' + view, { waitUntil: 'networkidle' });
 }
+const pick = (p: Page, name: string) => p.getByRole('radio', { name }).check();
+const stats = (p: Page) => p.locator('.studio .stats dd');
+const lane = (p: Page, step: string) => p.locator('.lane[data-to=' + step + ']');
+const parcel = (p: Page) => p.locator('.parcel');
+
 test('carrier recovery keeps its reservation, one shipment and the same record', async ({ page }) => {
   await ready(page);
-  await page.getByLabel('Test scenario').selectOption('fail');
+  await pick(page, 'Carrier outage');
   await click(page, 'run');
   await expect(page.locator('.runState .status')).toHaveText('Carrier error');
-  await expect(page.locator('.outputFoot .stats b')).toHaveText(['3', '9', '0', '1']);
-  await expect(page.locator('.carrierLabel')).toHaveCount(0);
-  await expect(page.locator('.labelSlot')).toHaveCount(1);
-  await click(page, 'proof:receipt');
-  await expect(page.locator('.mailEmpty')).toContainText('Retry shipping');
+  await expect(page.locator('.headline')).toHaveText(/The carrier failed\.\s3 units stay reserved\./);
+  await expect(stats(page)).toHaveText(['3', '9', '0', '1']);
+  // The tape keeps what it holds and tears before the step that failed.
+  await expect(lane(page, 'reserve')).toHaveAttribute('data-laid', 'full');
+  await expect(lane(page, 'ship')).toHaveAttribute('data-laid', 'torn');
+  await expect(lane(page, 'email')).toHaveAttribute('data-laid', 'none');
+  await expect(parcel(page)).toHaveAttribute('data-parcel', 'failed');
+  await expect(page.locator('.slip')).not.toHaveAttribute('data-printed');
+  await click(page, 'paper:receipt');
+  await expect(page.locator('.noReceipt')).toContainText('Retry shipping');
   await click(page, 'step');
   await expect(page.locator('.runState .status')).toHaveText('Paused');
   await click(page, 'dash');
@@ -25,8 +35,10 @@ test('carrier recovery keeps its reservation, one shipment and the same record',
   await click(page, 'run');
   await expect(page.locator('.runState .status')).toHaveText('Completed');
   await expect(page.locator('.runState .mono')).toHaveText('1,410 ms');
-  await expect(page.locator('.outputFoot .stats b')).toHaveText(['3', '9', '1', '2']);
-  await expect(page.locator('.carrierLabel')).toHaveCount(1);
+  await expect(stats(page)).toHaveText(['3', '9', '1', '2']);
+  await expect(lane(page, 'ship')).toHaveAttribute('data-laid', 'full');
+  await expect(parcel(page)).toHaveAttribute('data-parcel', 'shipped');
+  await expect(page.getByRole('img', { name: /3 inside.+SHP-10482/ })).toBeVisible();
   const bars = await page.locator('.track').evaluateAll((tracks) =>
     tracks.map((track) => {
       const whole = track.getBoundingClientRect(),
@@ -44,14 +56,31 @@ test('carrier recovery keeps its reservation, one shipment and the same record',
     [780, 1200],
     [1200, 1410],
   ]);
-  await click(page, 'proof:receipt');
-  await expect(page.locator('.mail')).toContainText('MSG-10482');
+  await click(page, 'paper:receipt');
+  await expect(page.locator('.slip')).toContainText('MSG-10482');
   await click(page, 'history');
   await expect(page.locator('.filters b')).toHaveText(['12', '7', '2', '3']);
   await click(page, 'record:1842');
-  await expect(page.locator('.drawer .ev')).toHaveCount(6);
+  await expect(page.locator('.drawer .event')).toHaveCount(6);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+test('the retry next to the failed step does the same as the one in the dock', async ({ page }) => {
+  await ready(page);
+  await pick(page, 'Carrier outage');
+  await click(page, 'run');
+  await click(page, 'retry');
+  await expect(page.locator('.runState .status')).toHaveText('Completed');
+  await expect(stats(page)).toHaveText(['3', '9', '1', '2']);
+});
+test('an invalid number also stops the retry next to the failed step', async ({ page }) => {
+  await ready(page);
+  await pick(page, 'Carrier outage');
+  await click(page, 'run');
+  await page.getByLabel('Order qty', { exact: true }).fill('0');
+  await click(page, 'retry');
+  await expect(page.getByRole('alert').filter({ hasText: 'Whole numbers only' })).toBeVisible();
+  await expect(stats(page)).toHaveText(['3', '9', '0', '1']);
 });
 test('invalid numbers cannot launch the previous order', async ({ page }) => {
   await ready(page);
@@ -61,25 +90,68 @@ test('invalid numbers cannot launch the previous order', async ({ page }) => {
     await click(page, id);
     await expect(page.getByRole('alert').filter({ hasText: 'Whole numbers only' })).toBeVisible();
     await expect(page.locator('.runState .ready')).toBeVisible();
-    await expect(page.locator('.tabs bdi')).toHaveText('0');
+    await expect(page.locator('.event')).toHaveCount(0);
   }
   await qty.fill('1');
   await click(page, 'step');
-  await expect(page.locator('.tabs bdi')).toHaveText('1');
+  await expect(page.locator('.event')).toHaveCount(1);
 });
 test('an Arabic mobile backorder never creates a parcel or receipt', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await ready(page, '?lang=ar');
-  await page.getByLabel('حالة التجربة').selectOption('hold');
+  await pick(page, 'مخزون ناقص');
   await click(page, 'run');
   await expect(page.locator('.runState .backorder')).toBeVisible();
-  await expect(page.locator('.outputFoot .stats b')).toHaveText(['0', '1', '0', '0']);
+  await expect(stats(page)).toHaveText(['0', '1', '0', '0']);
+  await expect(lane(page, 'hold')).toHaveAttribute('data-laid', 'full');
+  await expect(parcel(page)).toHaveAttribute('data-parcel', 'empty');
+  // On a phone the steps stack, so the tape must lead to the step right below it.
+  const steps = await page.locator('.station').evaluateAll((list) =>
+    list
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+      .map((step) => (step as HTMLElement).dataset.step),
+  );
+  expect(steps.slice(0, 3)).toEqual(['order', 'check', 'hold']);
   await click(page, 'node:email');
-  await click(page, 'pane:io');
-  await expect(page.locator('.mail')).toHaveCount(0);
-  expect(JSON.parse(await page.locator('pre').first().innerText())).toEqual({});
+  await expect(page.locator('.stepCard h2')).toHaveText('معاينة الإيصال');
+  expect(JSON.parse(await page.locator('.stepCard pre').first().innerText())).toEqual({});
+  await click(page, 'paper:receipt');
+  await expect(page.locator('.noReceipt')).toBeVisible();
   await click(page, 'language');
   await expect(page.locator('.runState .status')).toHaveText('On hold');
+});
+test('the studio opens without errors, whatever draws its graphics', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await ready(page);
+  await click(page, 'run');
+  await expect(page.locator('.runState .status')).toHaveText('Completed');
+  expect(errors).toEqual([]);
+});
+test('still pictures tell the same story where 3D graphics are not available', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await ready(page);
+  await expect(page.getByRole('img', { name: /open and empty/ })).toBeVisible();
+  await pick(page, 'Carrier outage');
+  await click(page, 'run');
+  await expect(page.getByRole('img', { name: /closed, no shipping label/ })).toBeVisible();
+  await click(page, 'run');
+  await expect(page.getByRole('img', { name: /SHP-10482/ })).toBeVisible();
+  await expect(page.locator('.parcel')).not.toHaveAttribute('data-live');
+});
+test('nothing scrolls sideways, from a small phone to a desktop, in either language', async ({ page }) => {
+  for (const path of ['', '?view=dash', '?view=history', '?lang=ar', 'library']) {
+    await ready(page, path);
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path + ' at ' + width)
+        .toBeLessThanOrEqual(0);
+    }
+  }
 });
 test('the free-form editor restores connections from older switch examples', async ({ page }) => {
   await ready(page, 'library');
@@ -236,20 +308,65 @@ test('library can create and export temporary workflows when persistent storage 
   const contents = await (await import('node:fs/promises')).readFile(await file.path(), 'utf8');
   expect(JSON.parse(contents).nodes[0].data.nodeType).toBe('manual-trigger');
 });
-test('the guided map and data panel can be inspected and moved with a keyboard', async ({ page }) => {
+test('the guided map can be inspected with a keyboard', async ({ page }) => {
   await ready(page);
-  const node = action(page, 'node:reserve');
-  const old = await node.boundingBox();
-  await node.press('Shift+ArrowDown');
-  expect((await node.boundingBox())!.y).toBeGreaterThan(old!.y);
-  await node.press('Enter');
-  await action(page, 'pane:io').press('Enter');
-  expect(JSON.parse(await page.locator('.io pre').last().innerText())).toEqual({
+  await action(page, 'node:reserve').press('Enter');
+  await expect(page.locator('.stepCard h2')).toHaveText('Reserve stock');
+  expect(JSON.parse(await page.locator('.stepCard pre').last().innerText())).toEqual({
     reserved: 3,
     remaining: 9,
   });
-  await click(page, 'arrange');
-  expect((await node.boundingBox())!.y).toBeCloseTo(old!.y, 0);
+});
+test('tape in the library and the editor shows how far a run got', async ({ page }) => {
+  await ready(page, 'library');
+  const sync = page.locator('.libraryItem', { hasText: 'مسار مزامنة البيانات' });
+  await expect(sync.locator('.flowPreview > path[data-state=done]')).toHaveCount(4);
+  await expect(sync.locator('.flowPreview > path:not([data-state])')).toHaveCount(1);
+  await ready(page, 'editor/flow-welcome-email');
+  await expect(page.locator('.react-flow__edge.taped')).toHaveCount(0);
+  await page.getByRole('button', { name: 'تشغيل', exact: true }).click();
+  await expect(page.locator('.react-flow__edge.taped')).toHaveCount(3);
+
+  await page.locator('.react-flow__node[data-id=node-2]').click();
+  await page.locator('label', { has: page.locator('#prop-simulateFailure') }).click();
+  await page.getByRole('button', { name: 'تشغيل', exact: true }).click();
+  await expect(page.locator('.react-flow__edge.torn')).toHaveCount(1);
+  await expect(page.locator('.react-flow__edge.taped')).toHaveCount(0);
+  await expect(page.locator('.executionPanel')).toContainText('فشل');
+  await ready(page, 'library');
+  const welcome = page.locator('.libraryItem', { hasText: 'مسار رسالة الترحيب' });
+  await expect(welcome.locator('.flowPreview > path[data-state=failed]')).toHaveCount(1);
+  await expect(welcome.locator('.flowPreview > g[data-state=done]')).toHaveCount(1);
+});
+test('a link drawn after a run is not shown as one the run took', async ({ page }) => {
+  await ready(page, 'library');
+  await page.evaluate(() => {
+    const key = 'flowforge-demo-flows';
+    const flows = JSON.parse(localStorage.getItem(key)!);
+    const [first] = flows[0].edges;
+    flows[0].edges.push({ ...first, id: 'drawn-later', target: 'node-3' });
+    localStorage.setItem(key, JSON.stringify(flows));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  const links = page.locator('.libraryItem').first().locator('.flowPreview > path');
+  await expect(links).toHaveCount(4);
+  await expect(links.and(page.locator('[data-state=done]'))).toHaveCount(3);
+});
+test('the 3D parcel starts without errors when graphics are available', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  // The test browser draws in software and says so. Hide that, and the page takes the 3D path.
+  await page.addInitScript(() => {
+    const read = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === 0x1f01 ? 'Test graphics' : read.call(this, name);
+    };
+  });
+  await page.goto('/');
+  await page.waitForSelector('.parcel[data-live]', { timeout: 60_000 });
+  expect(errors).toEqual([]);
 });
 test('shared links carry a preview image on the studio and the library', async ({ page, request }) => {
   for (const path of ['', 'library']) {

@@ -41,7 +41,8 @@ import {
 } from '@/components/flow-editor';
 import { ImportFlowDialog } from '@/components/ImportFlowDialog';
 import type { FlowEditorNode, FlowEditorEdge, FlowNodeData } from '@/components/flow-editor/types';
-import type { Flow, Run, ExecutionLog, NodeDefinition } from '@/types';
+import { linksTaken } from '@/lib/run-trace';
+import type { Flow, Run, ExecutionLog, LogEntry, NodeDefinition } from '@/types';
 
 /** Which mobile bottom sheet (if any) is currently open. Desktop ignores this entirely. */
 type MobileSheet = 'none' | 'palette' | 'config';
@@ -96,6 +97,9 @@ function Builder({ flowId }: { flowId: string }) {
   const [isRunning, setIsRunning] = useState(false);
   const [currentRun, setCurrentRun] = useState<Run | null>(null);
   const [executionLogs, setExecutionLogs] = useState<ExecutionLog[]>([]);
+  // The links as they were when the run began, and what it has logged since. Links drawn later stay bare.
+  const [trail, setTrail] = useState<{ edges: Flow['edges']; logs: LogEntry[] }>({ edges: [], logs: [] });
+  const taken = useMemo(() => linksTaken(trail.edges, trail.logs), [trail]);
 
   // Node definitions map
   const allNodeDefinitionsMap = useMemo(() => {
@@ -436,6 +440,7 @@ function Builder({ flowId }: { flowId: string }) {
     setNotice('');
     setIsRunning(true);
     setExecutionLogs([]);
+    setTrail({ edges: getFlow(flow.id)?.edges ?? [], logs: [] });
     setCurrentRun(null);
     setNodes((nds) =>
       nds.map((node) => ({
@@ -475,6 +480,7 @@ function Builder({ flowId }: { flowId: string }) {
             );
           },
           onLog: (log) => {
+            setTrail((prev) => ({ ...prev, logs: [...prev.logs, log] }));
             setExecutionLogs((prev) => [
               ...prev,
               {
@@ -656,6 +662,7 @@ function Builder({ flowId }: { flowId: string }) {
           onInit={setReactFlowInstance}
           onNodeAdd={handleNodeAdd}
           locked={isRunning}
+          taken={taken}
           className="flex-1"
         />
 
