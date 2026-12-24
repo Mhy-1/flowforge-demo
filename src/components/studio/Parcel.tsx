@@ -128,9 +128,9 @@ export function Parcel({ sim, t }: { sim: Simulation; t: Translate }) {
           if (event.pointerType !== 'mouse') return;
           // It leans a little toward the pointer, which is how a visitor finds out that it turns.
           const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-          scene.current?.turn(((event.clientX - left) / width - 0.5) * 0.3, ((event.clientY - top) / height - 0.5) * 0.12);
+          scene.current?.lean((event.clientX - left) / width - 0.5, (event.clientY - top) / height - 0.5);
         }}
-        onPointerLeave={() => !grip.current && scene.current?.turn(0, 0)}
+        onPointerLeave={() => !grip.current && scene.current?.lean(0, 0)}
         onPointerUp={release}
         onPointerCancel={release}
         onKeyDown={(event) => {

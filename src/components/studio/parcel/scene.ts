@@ -579,6 +579,11 @@ export class ParcelScene {
     this.wake();
   }
 
+  /** A small lean toward the pointer. Whoever asked for less motion gets none that they did not start. */
+  lean(x: number, y: number) {
+    if (!this.calm) this.turn(x * 0.3, y * 0.12);
+  }
+
   private springs(): Spring[] {
     return [...this.flaps.map(({ spring }) => spring), ...this.cartons.map(({ drop }) => drop), this.tapeLength, this.press, this.slotGlow, this.yaw, this.pitch];
   }
