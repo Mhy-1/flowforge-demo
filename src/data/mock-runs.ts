@@ -1,240 +1,72 @@
-/**
- * Sample Mock Runs
- * ================
- * Pre-built execution history for demo purposes
- */
+import type { Run, LogEntry } from '../types';
+import { planWorkflow } from '../lib/plan-workflow';
+import { sampleFlows } from './mock-flows';
 
-import type { Run } from '@/types';
-
+// These fixed timestamps describe fictional examples, never the visitor’s activity.
+function example(
+  id: string,
+  flowId: string,
+  startedAt: string,
+  durationMs: number,
+  failAt?: string,
+): Run {
+  const flow = sampleFlows.find((f) => f.id === flowId)!;
+  const route = planWorkflow(flow);
+  const nodes = failAt ? route.slice(0, route.findIndex((n) => n.id === failAt) + 1) : route;
+  const start = Date.parse(startedAt);
+  const time = (ms: number) => new Date(start + ms).toISOString();
+  const logs: LogEntry[] = [];
+  const error = failAt ? 'انتهت مهلة طلب HTTP التجريبي.' : undefined;
+  function log(at: number, nodeId: string, nodeName: string, message: string, failed = false) {
+    logs.push({
+      id: id + '-' + logs.length,
+      runId: id,
+      nodeId,
+      nodeName,
+      message,
+      level: failed ? 'error' : 'info',
+      createdAt: time(at),
+    });
+  }
+  log(0, 'system', 'النظام', 'بدء محاكاة ' + flow.name);
+  nodes.forEach((n, index) => {
+    const failed = n.id === failAt;
+    const elapsed = failed
+      ? durationMs - 100
+      : Math.round(((index + 1) * (durationMs - 150)) / nodes.length);
+    log(
+      elapsed,
+      n.id,
+      n.data.label,
+      failed ? error! : 'اكتملت محاكاة خطوة «' + n.data.label + '».',
+      failed,
+    );
+  });
+  log(
+    durationMs,
+    'system',
+    'النظام',
+    error ?? 'اكتملت المحاكاة خلال ' + durationMs + ' مللي ثانية.',
+    !!error,
+  );
+  return {
+    id,
+    flowId,
+    flowName: flow.name,
+    triggerType: flow.nodes[0].data.nodeType === 'schedule-trigger' ? 'schedule' : 'webhook',
+    status: error ? 'failed' : 'success',
+    logs,
+    error,
+    startedAt,
+    createdAt: startedAt,
+    finishedAt: time(durationMs),
+    durationMs,
+  };
+}
 export const sampleRuns: Run[] = [
-  {
-    id: 'run-001',
-    flowId: 'flow-welcome-email',
-    flowName: 'Welcome Email Flow',
-    status: 'success',
-    triggerType: 'webhook',
-    logs: [
-      {
-        id: 'log-001-1',
-        runId: 'run-001',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Starting flow execution: Welcome Email Flow',
-        createdAt: '2024-01-15T14:30:00.000Z',
-      },
-      {
-        id: 'log-001-2',
-        runId: 'run-001',
-        nodeId: 'node-1',
-        nodeName: 'New User Webhook',
-        level: 'info',
-        message: 'Webhook received incoming request',
-        createdAt: '2024-01-15T14:30:01.000Z',
-      },
-      {
-        id: 'log-001-3',
-        runId: 'run-001',
-        nodeId: 'node-2',
-        nodeName: 'Format Email Data',
-        level: 'info',
-        message: 'Transforming JSON data',
-        createdAt: '2024-01-15T14:30:02.000Z',
-      },
-      {
-        id: 'log-001-4',
-        runId: 'run-001',
-        nodeId: 'node-3',
-        nodeName: 'Send Welcome Email',
-        level: 'info',
-        message: 'Email sent successfully',
-        data: { to: 'user@example.com' },
-        createdAt: '2024-01-15T14:30:03.000Z',
-      },
-      {
-        id: 'log-001-5',
-        runId: 'run-001',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Flow completed successfully in 3200ms',
-        createdAt: '2024-01-15T14:30:03.200Z',
-      },
-    ],
-    startedAt: '2024-01-15T14:30:00.000Z',
-    finishedAt: '2024-01-15T14:30:03.200Z',
-    durationMs: 3200,
-    createdAt: '2024-01-15T14:30:00.000Z',
-  },
-  {
-    id: 'run-002',
-    flowId: 'flow-data-sync',
-    flowName: 'Data Sync Flow',
-    status: 'success',
-    triggerType: 'schedule',
-    logs: [
-      {
-        id: 'log-002-1',
-        runId: 'run-002',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Starting flow execution: Data Sync Flow',
-        createdAt: '2024-01-15T09:00:00.000Z',
-      },
-      {
-        id: 'log-002-2',
-        runId: 'run-002',
-        nodeId: 'node-1',
-        nodeName: 'Daily Sync',
-        level: 'info',
-        message: 'Schedule trigger activated',
-        createdAt: '2024-01-15T09:00:01.000Z',
-      },
-      {
-        id: 'log-002-3',
-        runId: 'run-002',
-        nodeId: 'node-2',
-        nodeName: 'Fetch API Data',
-        level: 'info',
-        message: 'HTTP request completed successfully',
-        data: { statusCode: 200, responseTime: 342 },
-        createdAt: '2024-01-15T09:00:02.500Z',
-      },
-      {
-        id: 'log-002-4',
-        runId: 'run-002',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Flow completed successfully in 5800ms',
-        createdAt: '2024-01-15T09:00:05.800Z',
-      },
-    ],
-    startedAt: '2024-01-15T09:00:00.000Z',
-    finishedAt: '2024-01-15T09:00:05.800Z',
-    durationMs: 5800,
-    createdAt: '2024-01-15T09:00:00.000Z',
-  },
-  {
-    id: 'run-003',
-    flowId: 'flow-notification',
-    flowName: 'Alert Notification Flow',
-    status: 'success',
-    triggerType: 'webhook',
-    logs: [
-      {
-        id: 'log-003-1',
-        runId: 'run-003',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Starting flow execution: Alert Notification Flow',
-        createdAt: '2024-01-15T11:45:00.000Z',
-      },
-      {
-        id: 'log-003-2',
-        runId: 'run-003',
-        nodeId: 'node-1',
-        nodeName: 'Alert Webhook',
-        level: 'info',
-        message: 'Webhook received: high severity alert',
-        createdAt: '2024-01-15T11:45:01.000Z',
-      },
-      {
-        id: 'log-003-3',
-        runId: 'run-003',
-        nodeId: 'node-3',
-        nodeName: 'Send Telegram Alert',
-        level: 'info',
-        message: 'Telegram message delivered',
-        createdAt: '2024-01-15T11:45:02.500Z',
-      },
-      {
-        id: 'log-003-4',
-        runId: 'run-003',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Flow completed successfully in 2800ms',
-        createdAt: '2024-01-15T11:45:02.800Z',
-      },
-    ],
-    startedAt: '2024-01-15T11:45:00.000Z',
-    finishedAt: '2024-01-15T11:45:02.800Z',
-    durationMs: 2800,
-    createdAt: '2024-01-15T11:45:00.000Z',
-  },
-  {
-    id: 'run-004',
-    flowId: 'flow-data-sync',
-    flowName: 'Data Sync Flow',
-    status: 'failed',
-    triggerType: 'schedule',
-    error: 'HTTP request failed: Connection timeout',
-    logs: [
-      {
-        id: 'log-004-1',
-        runId: 'run-004',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Starting flow execution: Data Sync Flow',
-        createdAt: '2024-01-14T09:00:00.000Z',
-      },
-      {
-        id: 'log-004-2',
-        runId: 'run-004',
-        nodeId: 'node-2',
-        nodeName: 'Fetch API Data',
-        level: 'error',
-        message: 'HTTP request failed: Connection timeout after 30000ms',
-        createdAt: '2024-01-14T09:00:30.000Z',
-      },
-      {
-        id: 'log-004-3',
-        runId: 'run-004',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'error',
-        message: 'Flow execution failed: HTTP request failed',
-        createdAt: '2024-01-14T09:00:30.100Z',
-      },
-    ],
-    startedAt: '2024-01-14T09:00:00.000Z',
-    finishedAt: '2024-01-14T09:00:30.100Z',
-    durationMs: 30100,
-    createdAt: '2024-01-14T09:00:00.000Z',
-  },
-  {
-    id: 'run-005',
-    flowId: 'flow-welcome-email',
-    flowName: 'Welcome Email Flow',
-    status: 'success',
-    triggerType: 'webhook',
-    logs: [
-      {
-        id: 'log-005-1',
-        runId: 'run-005',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Starting flow execution: Welcome Email Flow',
-        createdAt: '2024-01-15T10:15:00.000Z',
-      },
-      {
-        id: 'log-005-2',
-        runId: 'run-005',
-        nodeId: 'system',
-        nodeName: 'System',
-        level: 'info',
-        message: 'Flow completed successfully in 2950ms',
-        createdAt: '2024-01-15T10:15:02.950Z',
-      },
-    ],
-    startedAt: '2024-01-15T10:15:00.000Z',
-    finishedAt: '2024-01-15T10:15:02.950Z',
-    durationMs: 2950,
-    createdAt: '2024-01-15T10:15:00.000Z',
-  },
+  example('run-001', 'flow-welcome-email', '2024-01-15T14:30:00.000Z', 3200),
+  example('run-003', 'flow-notification', '2024-01-15T11:45:00.000Z', 2800),
+  example('run-005', 'flow-welcome-email', '2024-01-15T10:15:00.000Z', 2950),
+  example('run-002', 'flow-data-sync', '2024-01-15T09:00:00.000Z', 5800),
+  example('run-004', 'flow-data-sync', '2024-01-14T09:00:00.000Z', 30100, 'node-2'),
 ];

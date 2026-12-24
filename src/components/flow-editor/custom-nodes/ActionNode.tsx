@@ -26,31 +26,24 @@ function ActionNodeComponent(props: NodeProps<FlowEditorNode>) {
   };
 
   const urlPreview = getUrlPreview();
-  const method = data.properties.method as string | undefined;
+  const method = typeof data.properties.method === 'string' ? data.properties.method : undefined;
 
   return (
-    <BaseNode {...props} showInput={true} showOutput={true}>
-      <div className="space-y-1.5">
-        {method && (
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-blue-500/20 text-blue-400">
-              {method}
-            </span>
-            {urlPreview && (
-              <span className="text-xs text-text-muted truncate max-w-[100px]">
-                {urlPreview}
-              </span>
-            )}
-          </div>
-        )}
-
-        {!method && (
-          <div className="flex items-center gap-1.5 text-xs text-text-muted">
-            <span>⚡</span>
-            <span>إعداد الإجراء</span>
-          </div>
-        )}
-      </div>
+    <BaseNode {...props}>
+      {method ? (
+        <>
+          <span className="nodeTag" dir="ltr">
+            {method}
+          </span>
+          {urlPreview && (
+            <bdi className="truncate" dir="ltr">
+              {urlPreview}
+            </bdi>
+          )}
+        </>
+      ) : (
+        'إعداد الإجراء'
+      )}
     </BaseNode>
   );
 }

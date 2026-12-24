@@ -1,12 +1,9 @@
-/**
- * Mock Flow Executor
- * ==================
- * Simulates flow execution with fake processing and logs
- */
-
-import type { Flow, Run, LogEntry, RunStatus, LogLevel, FlowNode } from '@/types';
-import { generateId, delay } from './utils';
-import { createRun, updateRun, getFlow } from './mock-db';
+import type { Flow, FlowNode, LogEntry, LogLevel, Run } from '@/types';
+import { getFlow, recordCompletedRun } from './mock-db';
+import { planWorkflow, previewBranch } from './plan-workflow';
+import { generateId } from './utils';
+import { libraryWrite } from './library-write';
+import { workflowFile } from './workflow-file';
 
 interface ExecutionCallbacks {
   onLog: (log: LogEntry) => void;
@@ -15,337 +12,247 @@ interface ExecutionCallbacks {
   onComplete: (run: Run) => void;
 }
 
-/**
- * Create a log entry
- */
-function createLog(
-  runId: string,
-  nodeId: string,
-  nodeName: string,
-  level: LogLevel,
-  message: string,
-  data?: unknown
-): LogEntry {
-  return {
-    id: generateId(),
-    runId,
-    nodeId,
-    nodeName,
-    level,
-    message,
-    data,
-    createdAt: new Date().toISOString(),
-  };
+interface NodeMessages {
+  start: string;
+  complete: string;
+  level?: LogLevel;
+  data?: unknown;
 }
 
-/**
- * Get simulated node execution messages based on node type
- */
-function getNodeExecutionMessages(node: FlowNode): { start: string; complete: string; data?: unknown } {
-  const nodeType = node.type || (node.data?.nodeType as string) || 'unknown';
-  const label = node.label || (node.data?.label as string) || nodeType;
+const nodeDurationMs = 550;
 
+function abortError() {
+  return new DOMException('أُوقفت محاكاة المسار.', 'AbortError');
+}
+
+function checkAbort(signal?: AbortSignal) {
+  if (signal?.aborted) throw abortError();
+}
+
+function waitForNode(signal?: AbortSignal): Promise<void> {
+  checkAbort(signal);
+  return new Promise((resolve, reject) => {
+    function abort() {
+      clearTimeout(timer);
+      reject(abortError());
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, nodeDurationMs);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+}
+
+function nodeLabel(node: FlowNode) {
+  return node.label || node.data.label;
+}
+
+function getNodeExecutionMessages(node: FlowNode): NodeMessages {
+  const { nodeType, properties } = node.data;
   switch (nodeType) {
     case 'manual-trigger':
       return {
-        start: 'تم تفعيل التشغيل اليدوي',
-        complete: 'تم تمرير بيانات التشغيل إلى العقدة التالية',
-        data: { triggered: true, timestamp: new Date().toISOString() },
+        start: 'محاكاة التشغيل اليدوي',
+        complete: 'اكتملت معاينة مدخلات التشغيل اليدوي',
+        data: { passthrough: properties.passthrough ?? true },
       };
-
     case 'webhook-trigger':
       return {
-        start: 'تم استلام طلب Webhook',
-        complete: 'تمت معالجة بيانات Webhook',
-        data: { method: 'POST', path: '/webhook/demo', body: { event: 'demo' } },
+        start: 'محاكاة وصول طلب Webhook',
+        complete: 'اكتملت معاينة طلب Webhook',
+        data: { method: properties.method ?? 'POST', path: properties.path ?? '/webhook' },
       };
-
     case 'schedule-trigger':
       return {
-        start: 'تم تفعيل مشغل الجدولة',
-        complete: 'تم تنفيذ الجدولة في وقتها',
-        data: { schedule: '0 9 * * *', lastRun: new Date().toISOString() },
+        start: 'معاينة مشغل الجدولة',
+        complete: 'اكتملت معاينة إعدادات الجدولة',
+        data: { schedule: properties.schedule ?? '0 9 * * *', timezone: properties.timezone ?? 'UTC' },
       };
-
     case 'http-request':
       return {
-        start: `إرسال طلب HTTP إلى ${(node.data?.properties as Record<string, unknown>)?.url || 'نقطة نهاية API'}`,
-        complete: 'اكتمل طلب HTTP بنجاح',
-        data: { statusCode: 200, responseTime: Math.floor(Math.random() * 500) + 100 },
+        start: `محاكاة طلب ${properties.method ?? 'GET'} إلى ${properties.url || 'نقطة نهاية API'}`,
+        complete: 'اكتملت معاينة HTTP دون إرسال طلب',
+        data: { method: properties.method ?? 'GET', simulatedStatusCode: 200 },
       };
-
     case 'ai-completion':
       return {
-        start: 'إرسال الطلب إلى نموذج الذكاء الاصطناعي',
-        complete: 'تم توليد استجابة الذكاء الاصطناعي',
-        data: { model: 'gpt-4', tokens: Math.floor(Math.random() * 500) + 100 },
+        start: 'معاينة طلب الذكاء الاصطناعي',
+        complete: 'اكتملت المعاينة دون الاتصال بنموذج',
+        data: { model: properties.model ?? 'gpt-4' },
       };
-
     case 'json-transform':
       return {
-        start: 'تحويل بيانات JSON',
-        complete: 'اكتمل تحويل البيانات',
-        data: { itemsProcessed: Math.floor(Math.random() * 10) + 1 },
+        start: 'معاينة خطوة تحويل JSON',
+        complete: 'اكتملت المعاينة دون تقييم تعبير التحويل',
       };
-
     case 'code-node':
       return {
-        start: 'تنفيذ الكود المخصص',
-        complete: 'انتهى تنفيذ الكود',
-        data: { executionTime: `${Math.floor(Math.random() * 100)}ms` },
+        start: 'معاينة خطوة الكود',
+        complete: 'اكتملت المعاينة دون تنفيذ الكود',
       };
-
-    case 'if-node':
-      const conditionResult = Math.random() > 0.5;
+    case 'if-node': {
+      const branch = previewBranch(node);
       return {
-        start: 'تقييم الشرط',
-        complete: `نتيجة تقييم الشرط: ${conditionResult ? 'صحيح' : 'خطأ'}`,
-        data: { result: conditionResult, branch: conditionResult ? 'true' : 'false' },
+        start: 'معاينة الفرع المحدّد',
+        complete: `الفرع التجريبي: ${branch === 'true' ? 'نعم' : 'لا'}`,
+        data: { result: branch === 'true', branch },
       };
-
+    }
     case 'switch-node':
       return {
-        start: 'تقييم حالات التبديل',
-        complete: 'اكتمل توجيه التبديل',
-        data: { matchedCase: 'case_1' },
+        start: 'معاينة خطوة التبديل',
+        complete: 'تتابع المحاكاة عبر المخرج دون مطابقة الحالات',
+        data: { field: properties.field ?? '', branch: 'output' },
       };
-
     case 'merge-node':
       return {
-        start: 'دمج مصادر البيانات المدخلة',
-        complete: 'تم دمج البيانات بنجاح',
-        data: { inputCount: 2, outputItems: 3 },
+        start: 'معاينة خطوة الدمج',
+        complete: 'اكتملت معاينة إعدادات الدمج',
+        data: { mode: properties.mode ?? 'append' },
       };
-
-    case 'console-log':
+    case 'console-log': {
+      const level = properties.logLevel;
+      const logLevel = level === 'debug' || level === 'warn' || level === 'error' ? level : 'info';
       return {
-        start: 'تسجيل البيانات في السجل',
-        complete: 'تم تسجيل البيانات',
-        data: { logLevel: 'info', itemCount: 1 },
+        start: 'معاينة خطوة التسجيل',
+        complete: properties.message ? `سجل المحاكاة: ${properties.message}` : 'اكتملت معاينة التسجيل',
+        level: logLevel,
+        data: { logLevel },
       };
-
+    }
     case 'email-node':
       return {
-        start: 'تحضير البريد الإلكتروني للإرسال',
-        complete: 'تم إرسال البريد الإلكتروني بنجاح',
-        data: { to: 'demo@example.com', subject: 'إشعار من فلو فورج' },
+        start: 'تحضير معاينة البريد الإلكتروني',
+        complete: 'اكتملت معاينة البريد دون إرسال',
+        data: { to: properties.to ?? '', subject: properties.subject ?? '' },
       };
-
     case 'telegram-node':
       return {
-        start: 'إرسال رسالة تيليجرام',
-        complete: 'تم تسليم الرسالة',
-        data: { chatId: '12345678', messageId: Math.floor(Math.random() * 10000) },
+        start: 'تحضير معاينة رسالة تيليجرام',
+        complete: 'اكتملت معاينة الرسالة دون إرسال',
+        data: { chatId: properties.chatId ?? '', parseMode: properties.parseMode ?? 'Markdown' },
       };
-
     default:
       return {
-        start: `تنفيذ ${label}`,
-        complete: `اكتمل تنفيذ ${label}`,
-        data: { processed: true },
+        start: `محاكاة خطوة ${nodeLabel(node)}`,
+        complete: `اكتملت معاينة ${nodeLabel(node)}`,
       };
   }
 }
 
-/**
- * Sort nodes by execution order (triggers first, then by connections)
- */
-function getExecutionOrder(flow: Flow): FlowNode[] {
-  const nodes = [...flow.nodes];
-  const edges = flow.edges;
-
-  // Find trigger nodes (nodes with no incoming edges)
-  const nodesWithIncoming = new Set(edges.map(e => e.target));
-  const triggers = nodes.filter(n => !nodesWithIncoming.has(n.id));
-
-  // Simple topological sort
-  const sorted: FlowNode[] = [];
-  const visited = new Set<string>();
-
-  function visit(nodeId: string) {
-    if (visited.has(nodeId)) return;
-    visited.add(nodeId);
-
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node) return;
-
-    // Visit nodes that this node connects to
-    const outgoing = edges.filter(e => e.source === nodeId);
-    for (const edge of outgoing) {
-      visit(edge.target);
-    }
-
-    sorted.unshift(node);
+function executionNodes(flow: Flow) {
+  const result = workflowFile.safeParse(flow);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new Error(
+      issue.code === 'custom' || issue.code === 'too_small'
+        ? issue.message
+        : 'بيانات المسار غير صالحة للتشغيل.',
+    );
   }
-
-  // Start with triggers
-  for (const trigger of triggers) {
-    visit(trigger.id);
-  }
-
-  // Add any remaining unvisited nodes
-  for (const node of nodes) {
-    if (!visited.has(node.id)) {
-      sorted.push(node);
-    }
-  }
-
-  return sorted;
+  return planWorkflow(result.data);
 }
 
-/**
- * Execute a flow with mock processing
- */
 export async function executeMockFlow(
   flowId: string,
-  callbacks: ExecutionCallbacks
+  callbacks: ExecutionCallbacks,
+  signal?: AbortSignal,
 ): Promise<Run> {
+  checkAbort(signal);
   const flow = getFlow(flowId);
+  if (!flow) throw new Error('المسار غير موجود.');
 
-  if (!flow) {
-    throw new Error(`Flow not found: ${flowId}`);
-  }
-
-  if (flow.nodes.length === 0) {
-    throw new Error('Flow has no nodes to execute');
-  }
-
+  const orderedNodes = executionNodes(flow);
   const startTime = Date.now();
+  const startedAt = new Date(startTime).toISOString();
+  const runId = generateId();
   const logs: LogEntry[] = [];
 
-  // Create run record
-  let run = createRun({
-    flowId: flow.id,
-    flowName: flow.name,
-    status: 'running',
-    triggerType: 'manual',
-    logs: [],
-    startedAt: new Date().toISOString(),
-  });
+  function emitLog(
+    nodeId: string,
+    nodeName: string,
+    level: LogLevel,
+    message: string,
+    data?: unknown,
+    at = Date.now(),
+  ) {
+    checkAbort(signal);
+    const log = {
+      id: generateId(),
+      runId,
+      nodeId,
+      nodeName,
+      level,
+      message,
+      data,
+      createdAt: new Date(at).toISOString(),
+    };
+    logs.push(log);
+    callbacks.onLog(log);
+  }
 
-  // Initial log
-  const startLog = createLog(
-    run.id,
-    'system',
-    'النظام',
-    'info',
-    `بدء تنفيذ المسار: ${flow.name}`,
-    { flowId: flow.id, nodeCount: flow.nodes.length }
-  );
-  logs.push(startLog);
-  callbacks.onLog(startLog);
-
-  // Get execution order
-  const orderedNodes = getExecutionOrder(flow);
-
-  let finalStatus: RunStatus = 'success';
+  emitLog('system', 'النظام', 'info', `بدء محاكاة المسار: ${flow.name}`);
   let errorMessage: string | undefined;
 
-  // Execute each node
   for (const node of orderedNodes) {
-    const nodeLabel = node.label || (node.data?.label as string) || node.type;
+    checkAbort(signal);
+    const label = nodeLabel(node);
     const messages = getNodeExecutionMessages(node);
-
-    // Signal node start
     callbacks.onNodeStart(node.id);
+    emitLog(node.id, label, 'info', messages.start);
+    await waitForNode(signal);
+    checkAbort(signal);
+    if (!getFlow(flowId)) throw new Error('حُذف المسار أثناء المحاكاة.');
 
-    // Log node start
-    const startNodeLog = createLog(
-      run.id,
-      node.id,
-      nodeLabel,
-      'info',
-      messages.start
-    );
-    logs.push(startNodeLog);
-    callbacks.onLog(startNodeLog);
-
-    // Simulate processing time (300-1500ms)
-    const processingTime = 300 + Math.random() * 1200;
-    await delay(processingTime);
-
-    // Simulate random failure (5% chance)
-    const shouldFail = Math.random() < 0.05;
-
-    if (shouldFail) {
-      const errorLog = createLog(
-        run.id,
-        node.id,
-        nodeLabel,
-        'error',
-        `خطأ في تنفيذ ${nodeLabel}: فشل محاكاة لأغراض العرض التجريبي`,
-        { error: 'DEMO_ERROR', code: 'E001' }
-      );
-      logs.push(errorLog);
-      callbacks.onLog(errorLog);
+    if (node.data.properties.simulateFailure === true) {
+      errorMessage = `فشلت محاكاة العقدة «${label}».`;
+      emitLog(node.id, label, 'error', errorMessage, { error: 'DEMO_ERROR', code: 'E001' });
+      checkAbort(signal);
       callbacks.onNodeComplete(node.id, false);
-
-      finalStatus = 'failed';
-      errorMessage = `فشلت العقدة "${nodeLabel}": خطأ محاكاة`;
       break;
     }
 
-    // Log node completion
-    const completeNodeLog = createLog(
-      run.id,
-      node.id,
-      nodeLabel,
-      'info',
-      messages.complete,
-      messages.data
-    );
-    logs.push(completeNodeLog);
-    callbacks.onLog(completeNodeLog);
-
-    // Signal node complete
+    emitLog(node.id, label, messages.level ?? 'info', messages.complete, messages.data);
+    checkAbort(signal);
     callbacks.onNodeComplete(node.id, true);
   }
 
   const endTime = Date.now();
   const durationMs = endTime - startTime;
-
-  // Final log
-  const finalLog = createLog(
-    run.id,
-    'system',
-    'النظام',
-    finalStatus === 'success' ? 'info' : 'error',
-    finalStatus === 'success'
-      ? `اكتمل المسار بنجاح خلال ${durationMs} مللي ثانية`
-      : `فشل تنفيذ المسار: ${errorMessage}`,
-    { durationMs, status: finalStatus }
-  );
-  logs.push(finalLog);
-  callbacks.onLog(finalLog);
-
-  // Update run record
-  run = updateRun(run.id, {
-    status: finalStatus,
+  const run = {
+    id: runId,
+    flowId,
+    flowName: flow.name,
+    status: errorMessage ? 'failed' : 'success',
+    triggerType: 'manual',
     logs,
     error: errorMessage,
-    finishedAt: new Date().toISOString(),
+    startedAt,
+    finishedAt: new Date(endTime).toISOString(),
     durationMs,
-  }) || run;
+    createdAt: startedAt,
+  } satisfies Run;
+  emitLog(
+    'system',
+    'النظام',
+    errorMessage ? 'error' : 'info',
+    errorMessage
+      ? `توقّفت محاكاة المسار: ${errorMessage}`
+      : `اكتملت محاكاة المسار خلال ${durationMs} مللي ثانية`,
+    { durationMs, status: run.status },
+    endTime,
+  );
 
+  checkAbort(signal);
+  if (
+    !(await libraryWrite(() => {
+      checkAbort(signal);
+      return recordCompletedRun(run);
+    }))
+  )
+    throw new Error('حُذف المسار أثناء المحاكاة.');
+  checkAbort(signal);
   callbacks.onComplete(run);
-
   return run;
-}
-
-/**
- * Get execution preview (without actually running)
- */
-export function getExecutionPreview(flowId: string): { nodes: string[]; estimatedTime: number } {
-  const flow = getFlow(flowId);
-
-  if (!flow || flow.nodes.length === 0) {
-    return { nodes: [], estimatedTime: 0 };
-  }
-
-  const orderedNodes = getExecutionOrder(flow);
-
-  return {
-    nodes: orderedNodes.map(n => n.label || (n.data?.label as string) || n.type),
-    estimatedTime: orderedNodes.length * 800, // Estimated 800ms per node
-  };
 }

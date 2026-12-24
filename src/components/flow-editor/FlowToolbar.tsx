@@ -7,6 +7,8 @@
  */
 
 import { useState, useCallback } from 'react';
+import { Brand } from '../Brand';
+import { DemoBadge } from '../DemoBadge';
 import { cn } from '@/lib/utils';
 import type { Flow, Run } from '@/types';
 
@@ -16,7 +18,7 @@ interface FlowToolbarProps {
   isSaving: boolean;
   hasUnsavedChanges: boolean;
   lastRun?: Run;
-  onSave: () => void;
+  onSave: (draftName?: string) => void;
   onRun: () => void;
   onExport: () => void;
   onImport: () => void;
@@ -55,41 +57,53 @@ export function FlowToolbar({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        const name = editName.trim() || flow.name;
+        setEditName(name);
+        onSave(name);
+        setIsEditingName(false);
+      } else if (e.key === 'Enter') {
         handleNameSubmit();
       } else if (e.key === 'Escape') {
         setEditName(flow.name);
         setIsEditingName(false);
       }
     },
-    [handleNameSubmit, flow.name]
+    [handleNameSubmit, flow.name, editName, onSave],
   );
 
   const getStatusColor = () => {
-    if (isRunning) return 'bg-amber-500';
-    if (lastRun?.status === 'success' || lastRun?.status === 'completed') return 'bg-green-500';
-    if (lastRun?.status === 'failed') return 'bg-red-500';
-    return 'bg-gray-500';
+    if (isRunning) return 'bg-warning';
+    if (lastRun?.status === 'success' || lastRun?.status === 'completed') return 'bg-success';
+    if (lastRun?.status === 'failed') return 'bg-error';
+    return 'bg-text-subtle';
   };
 
   const getStatusText = () => {
     if (isRunning) return 'جاري التشغيل...';
     if (lastRun?.status === 'success' || lastRun?.status === 'completed') return 'آخر تشغيل: نجاح';
     if (lastRun?.status === 'failed') return 'آخر تشغيل: فشل';
-    return 'لم يتم التشغيل';
+    if (lastRun?.status === 'cancelled') return 'آخر تشغيل ملغى';
+    return 'لم يُشغّل بعد';
   };
 
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-border bg-surface',
-        className
+        'builderToolbar flex items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-border bg-surface',
+        className,
       )}
     >
       {/* Left Section - Back & Flow Name */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+        <span className="brand hidden xl:flex" dir="ltr">
+          <Brand />
+        </span>
         <button
           onClick={onBack}
+          disabled={isSaving}
           className="flex items-center gap-1.5 shrink-0 text-sm text-text-muted hover:text-text transition-colors p-1.5 -m-1.5 rounded-lg hover:bg-surface-hover"
           aria-label="العودة للوحة التحكم"
         >
@@ -99,12 +113,7 @@ export function FlowToolbar({
             viewBox="0 0 24 24"
             stroke="currentColor"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 19l-7-7 7-7"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
           <span className="hidden sm:inline">رجوع</span>
         </button>
@@ -114,6 +123,7 @@ export function FlowToolbar({
         {isEditingName ? (
           <input
             type="text"
+            aria-label="اسم المسار"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
             onBlur={handleNameSubmit}
@@ -123,7 +133,11 @@ export function FlowToolbar({
           />
         ) : (
           <button
-            onClick={() => setIsEditingName(true)}
+            disabled={isRunning || isSaving}
+            onClick={() => {
+              setEditName(flow.name);
+              setIsEditingName(true);
+            }}
             className="flex items-center gap-2 min-w-0 text-base sm:text-lg font-medium text-text hover:text-primary transition-colors group"
           >
             <span className="truncate max-w-[40vw] sm:max-w-xs">{flow.name}</span>
@@ -144,65 +158,48 @@ export function FlowToolbar({
         )}
 
         {hasUnsavedChanges && (
-          <span
-            className="hidden sm:inline shrink-0 text-xs text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded"
-          >
+          <span className="hidden sm:inline shrink-0 text-xs text-warning bg-warning/10 px-2 py-0.5 rounded">
             غير محفوظ
           </span>
         )}
         {hasUnsavedChanges && (
-          <span
-            className="sm:hidden shrink-0 w-2 h-2 rounded-full bg-amber-400"
-            title="غير محفوظ"
-          />
+          <span className="sm:hidden shrink-0 w-2 h-2 rounded-full bg-warning" title="غير محفوظ" />
         )}
       </div>
 
+      <DemoBadge />
       {/* Center Section - Status (hidden on small screens to save space) */}
-      <div className="hidden md:flex items-center gap-2 text-sm text-text-muted shrink-0">
+      <div className="hidden xl:flex items-center gap-2 text-sm text-text-muted shrink-0">
         <span className={cn('w-2 h-2 rounded-full', getStatusColor())} />
         <span>{getStatusText()}</span>
       </div>
 
       {/* Right Section - Actions */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div className="builderActions flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Add Node - mobile/tablet only, desktop already has the node palette sidebar */}
         {onAddNodeMobile && (
           <button
+            disabled={isRunning || isSaving}
             onClick={onAddNodeMobile}
             className="lg:hidden flex items-center justify-center w-9 h-9 text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
             title="إضافة عقدة"
             aria-label="إضافة عقدة"
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
           </button>
         )}
 
         {/* Import */}
         <button
+          disabled={isRunning || isSaving}
           onClick={onImport}
-          className="hidden sm:flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-sm text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-sm text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
           title="استيراد مسار"
           aria-label="استيراد مسار"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -216,16 +213,11 @@ export function FlowToolbar({
         {/* Export */}
         <button
           onClick={onExport}
-          className="hidden sm:flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-sm text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-sm text-text-muted hover:text-text hover:bg-surface-hover rounded-lg transition-colors"
           title="تصدير مسار"
           aria-label="تصدير مسار"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -240,23 +232,19 @@ export function FlowToolbar({
 
         {/* Save */}
         <button
-          onClick={onSave}
-          disabled={isSaving || !hasUnsavedChanges}
+          onClick={() => onSave()}
+          disabled={isRunning || isSaving || !hasUnsavedChanges}
           className={cn(
             'flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 text-sm rounded-lg transition-colors',
             hasUnsavedChanges
               ? 'bg-surface-hover text-text hover:bg-border'
-              : 'bg-surface-hover/50 text-text-subtle cursor-not-allowed'
+              : 'bg-surface-hover/50 text-text-subtle cursor-not-allowed',
           )}
           aria-label={isSaving ? 'جاري الحفظ' : 'حفظ'}
         >
           {isSaving ? (
             <>
-              <svg
-                className="w-4 h-4 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle
                   className="opacity-25"
                   cx="12"
@@ -275,12 +263,7 @@ export function FlowToolbar({
             </>
           ) : (
             <>
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -296,22 +279,18 @@ export function FlowToolbar({
         {/* Run */}
         <button
           onClick={onRun}
-          disabled={isRunning}
+          disabled={isRunning || isSaving}
           className={cn(
             'flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 text-sm rounded-lg transition-colors',
             isRunning
-              ? 'bg-amber-500/20 text-amber-400 cursor-not-allowed'
-              : 'bg-primary hover:bg-primary-hover text-white'
+              ? 'bg-warning/15 text-warning cursor-not-allowed'
+              : 'bg-primary hover:bg-primary-hover text-white',
           )}
           aria-label={isRunning ? 'جاري التشغيل' : 'تشغيل'}
         >
           {isRunning ? (
             <>
-              <svg
-                className="w-4 h-4 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle
                   className="opacity-25"
                   cx="12"
@@ -326,16 +305,11 @@ export function FlowToolbar({
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 />
               </svg>
-              <span className="hidden sm:inline">جاري التشغيل...</span>
+              <span className="hidden lg:inline">جاري التشغيل...</span>
             </>
           ) : (
             <>
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -349,7 +323,7 @@ export function FlowToolbar({
                   d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <span className="hidden sm:inline">تشغيل</span>
+              <span className="hidden lg:inline">تشغيل</span>
             </>
           )}
         </button>

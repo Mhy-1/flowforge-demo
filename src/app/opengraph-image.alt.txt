@@ -1,0 +1,1 @@
+Retry the shipment, not the reservation. A run timeline shows three completed steps, a failed carrier attempt, a successful retry and the receipt preview beside a labeled parcel.
