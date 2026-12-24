@@ -123,9 +123,14 @@ export function Parcel({ sim, t }: { sim: Simulation; t: Translate }) {
           grip.current = { x: event.clientX, y: event.clientY };
         }}
         onPointerMove={(event) => {
-          if (!grip.current) return;
-          scene.current?.turn((event.clientX - grip.current.x) / 130, (event.clientY - grip.current.y) / 260);
+          if (grip.current)
+            return scene.current?.turn((event.clientX - grip.current.x) / 130, (event.clientY - grip.current.y) / 260);
+          if (event.pointerType !== 'mouse') return;
+          // It leans a little toward the pointer, which is how a visitor finds out that it turns.
+          const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+          scene.current?.turn(((event.clientX - left) / width - 0.5) * 0.3, ((event.clientY - top) / height - 0.5) * 0.12);
         }}
+        onPointerLeave={() => !grip.current && scene.current?.turn(0, 0)}
         onPointerUp={release}
         onPointerCancel={release}
         onKeyDown={(event) => {
