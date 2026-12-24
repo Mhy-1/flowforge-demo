@@ -3,3 +3,9 @@ node_modules/
 .vercel/
 *.log
 .vercel
+
+.env*
+.test-build/
+*.tsbuildinfo
+test-results/
+playwright-report/

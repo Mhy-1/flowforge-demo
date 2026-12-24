@@ -8,30 +8,10 @@
 
 @layer base {
   :root {
-    /* Base colors */
-    --background: 10 10 15;
-    --surface: 18 18 24;
-    --surface-hover: 26 26 35;
-    --border: 45 45 60;
-    --border-subtle: 35 35 48;
-    --border-accent: 58 58 79;
-
-    /* Text colors */
-    --text: 245 245 250;
-    --text-muted: 160 160 180;
-    --text-subtle: 100 100 120;
-
-    /* Primary colors */
-    --primary: 99 102 241;
-    --primary-hover: 79 82 221;
-    --primary-muted: 99 102 241 / 0.1;
-
-    /* Category colors */
-    --trigger: 34 197 94;
-    --action: 59 130 246;
-    --logic: 245 158 11;
-    --output: 168 85 247;
-    --transform: 6 182 212;
+    --surface: 21 23 31;
+    --border: 43 46 60;
+    --primary: 180 160 255;
+    --background: 13 15 21;
   }
 
   * {
@@ -39,7 +19,8 @@
   }
 
   html {
-    direction: rtl;
+    --font-cairo: Arabic;
+    --font-mono: Mono;
   }
 
   body {
@@ -94,11 +75,6 @@
   background: transparent !important;
 }
 
-/* Node selection */
-.react-flow__node.selected > div {
-  @apply ring-2 ring-primary ring-offset-2 ring-offset-background;
-}
-
 /* Edge styles */
 .react-flow__edge-path {
   stroke-width: 2;
@@ -124,24 +100,6 @@
 .react-flow__connection-line {
   stroke: rgb(var(--primary));
   stroke-width: 2;
-}
-
-/* Handle styles */
-.react-flow__handle {
-  @apply w-3 h-3 border-2 border-border bg-surface;
-  transition: all 0.15s ease;
-}
-
-.react-flow__handle:hover {
-  @apply border-primary bg-primary scale-110;
-}
-
-.react-flow__handle-connecting {
-  @apply border-primary bg-primary;
-}
-
-.react-flow__handle-valid {
-  @apply border-green-500 bg-green-500;
 }
 
 /* Controls styling */
@@ -192,203 +150,12 @@
 }
 
 /* =============================================
-   Animation Utilities
-   ============================================= */
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 5px rgba(99, 102, 241, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.8);
-  }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.2s ease-out;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out;
-}
-
-.animate-slide-down {
-  animation: slide-down 0.3s ease-out;
-}
-
-.animate-scale-in {
-  animation: scale-in 0.2s ease-out;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-/* =============================================
-   Component Utilities
-   ============================================= */
-
-/* Card hover effect */
-.card-hover {
-  @apply transition-all duration-200;
-}
-
-.card-hover:hover {
-  @apply border-border-accent shadow-lg;
-  transform: translateY(-2px);
-}
-
-/* Focus ring */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background;
-}
-
-/* Button base */
-.btn {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors focus-ring;
-}
-
-.btn-primary {
-  @apply bg-primary hover:bg-primary-hover text-white;
-}
-
-.btn-secondary {
-  @apply bg-surface-hover hover:bg-border text-text;
-}
-
-.btn-ghost {
-  @apply hover:bg-surface-hover text-text-muted hover:text-text;
-}
-
-/* Input base */
-.input {
-  @apply w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
-}
-
-/* Badge */
-.badge {
-  @apply inline-flex items-center px-2 py-0.5 text-xs font-medium rounded;
-}
-
-.badge-success {
-  @apply bg-green-500/20 text-green-400;
-}
-
-.badge-warning {
-  @apply bg-amber-500/20 text-amber-400;
-}
-
-.badge-error {
-  @apply bg-red-500/20 text-red-400;
-}
-
-.badge-info {
-  @apply bg-blue-500/20 text-blue-400;
-}
-
-/* Tooltip */
-.tooltip {
-  @apply absolute z-50 px-2 py-1 text-xs bg-surface border border-border rounded shadow-lg text-text pointer-events-none;
-}
-
-/* =============================================
-   Node Category Colors
-   ============================================= */
-
-.node-trigger {
-  --node-color: var(--trigger);
-}
-
-.node-action {
-  --node-color: var(--action);
-}
-
-.node-logic {
-  --node-color: var(--logic);
-}
-
-.node-output {
-  --node-color: var(--output);
-}
-
-.node-transform {
-  --node-color: var(--transform);
-}
-
-/* =============================================
    RTL Utilities
    ============================================= */
 
 /* Icon flip for directional icons (arrows, chevrons) */
 .rtl-flip {
   transform: scaleX(-1);
-}
-
-[dir="rtl"] .icon-arrow-left {
-  transform: scaleX(-1);
-}
-
-[dir="rtl"] .icon-arrow-right {
-  transform: scaleX(-1);
-}
-
-/* RTL-safe positioning */
-.start-0 {
-  inset-inline-start: 0;
-}
-
-.end-0 {
-  inset-inline-end: 0;
-}
-
-.start-auto {
-  inset-inline-start: auto;
-}
-
-.end-auto {
-  inset-inline-end: auto;
 }
 
 /* RTL scrollbar positioning */
@@ -398,13 +165,14 @@
 
 /* React Flow RTL adjustments */
 [dir="rtl"] .react-flow__controls {
-  left: 10px;
-  right: auto;
+  right: 10px;
+  left: auto;
 }
 
 [dir="rtl"] .react-flow__minimap {
   left: 10px;
   right: auto;
+  width: 150px;
 }
 
 /* =============================================
@@ -413,12 +181,9 @@
 
 /* Mobile (< 640px) */
 @media (max-width: 639px) {
-  /* Touch targets */
-  .touch-target,
   button,
   a,
-  select,
-  .btn {
+  select {
     min-height: 44px;
   }
 
@@ -430,118 +195,24 @@
   h2 {
     @apply text-lg;
   }
-
-  /* Flow cards - single column */
-  .flow-grid {
-    @apply grid-cols-1;
-  }
-
-  /* Hide sidebars on mobile */
-  .sidebar-desktop {
-    @apply hidden;
-  }
-
-  /* Full-width search */
-  .search-input {
-    @apply w-full;
-  }
-
-  /* Stack buttons on mobile */
-  .button-group {
-    @apply flex-col w-full;
-  }
-
-  .button-group > * {
-    @apply w-full;
-  }
-
-  /* Compact toolbar */
-  .toolbar-mobile {
-    @apply gap-2 px-3;
-  }
-
-  /* Hide non-essential text */
-  .hide-mobile {
-    @apply hidden;
-  }
 }
 
-/* Tablet (640px - 1024px) */
-@media (min-width: 640px) and (max-width: 1023px) {
-  /* Flow cards - 2 columns */
-  .flow-grid {
-    @apply grid-cols-2;
-  }
+@font-face { font-family: Arabic; font-weight: 400; font-display: swap; src: url("/fonts/arabic.ttf") format("truetype"); }
+@font-face { font-family: Space; font-weight: 300 700; font-display: swap; src: url("/fonts/space.ttf") format("truetype"); }
+@font-face { font-family: Manrope; font-weight: 200 800; font-display: swap; src: url("/fonts/manrope.ttf") format("truetype"); }
+@font-face { font-family: Mono; font-weight: 100 800; font-display: swap; src: url("/fonts/mono.ttf") format("truetype"); }
 
-  /* Collapsible sidebars */
-  .sidebar-collapsible {
-    @apply w-auto;
-  }
+.react-flow .react-flow__controls .react-flow__controls-button {
+  background-color: #202431;
+  color: #dddff1;
+  fill: currentColor;
+  border-color: #363949;
+}
+.react-flow .react-flow__controls .react-flow__controls-button:hover {
+  background-color: #35324a;
 }
 
-/* Desktop (>= 1024px) */
-@media (min-width: 1024px) {
-  /* Flow cards - 3 columns */
-  .flow-grid {
-    @apply grid-cols-3;
-  }
-
-  /* Full sidebars */
-  .sidebar-full {
-    @apply w-64;
-  }
-}
-
-/* Large desktop (>= 1280px) */
-@media (min-width: 1280px) {
-  .flow-grid {
-    @apply grid-cols-4;
-  }
-}
-
-/* Bottom drawer for mobile */
-.bottom-drawer {
-  @apply fixed inset-x-0 bottom-0 bg-surface border-t border-border rounded-t-2xl transform transition-transform duration-300 ease-out z-50;
-  max-height: 70vh;
-}
-
-.bottom-drawer.closed {
-  transform: translateY(calc(100% - 56px));
-}
-
-.bottom-drawer.open {
-  transform: translateY(0);
-}
-
-.drawer-handle {
-  @apply w-12 h-1.5 bg-border-accent rounded-full mx-auto my-3 cursor-pointer;
-}
-
-.drawer-handle:hover {
-  @apply bg-primary;
-}
-
-/* Safe area for devices with notches */
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
-
-/* Mobile overlay */
-.mobile-overlay {
-  @apply fixed inset-0 bg-black/60 backdrop-blur-sm z-40;
-}
-
-/* Hide on mobile, show on desktop */
-@media (max-width: 1023px) {
-  .desktop-only {
-    @apply hidden;
-  }
-}
-
-@media (min-width: 1024px) {
-  .mobile-only {
-    @apply hidden;
-  }
-}
+/* React Flow owns handle transforms. Hover changes color without moving the hit target. */
+.builder .react-flow .react-flow__handle { transition-property:background-color,border-color; }
+.builder .react-flow .react-flow__handle:before {content:'';position:absolute;inset:-5px;border-radius:50%}
+.builder .react-flow .react-flow__handle:hover { box-shadow:0 2px 5px #080a1270; }

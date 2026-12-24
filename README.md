@@ -1,129 +1,59 @@
 # FlowForge
 
-I built a browser-based workflow editor with an Arabic interface. Connect steps on a React Flow canvas, configure each node and inspect the simulated run log.
+What happens when the carrier fails **after** inventory is reserved? I built FlowForge to make that decision visible. Run a fictional order, trace its data through each step, and retry shipping without reserving the same stock twice.
 
-[Open the four-step demo](https://flowforge-demo.vercel.app/editor/flow-welcome-email) · [Read the simulator](src/lib/mock-executor.ts) · [See the example graph](src/data/mock-flows.ts)
+[Open FlowForge](https://flowforge-demo.vercel.app/) · [Read the engine](src/lib/fulfillment/engine.ts) · [Inspect the tests](tests)
 
-[![The Arabic editor shows a webhook, a JSON transformation, a welcome email and a log step.](editor.png)](https://flowforge-demo.vercel.app/editor/flow-welcome-email)
+![The carrier step fails after three units are reserved. The run log shows the failed attempt on a time scale, and the parcel has no shipping label yet.](editor.png)
 
-## What to try
+## Try the failure path
 
-1. Open the welcome email workflow. Follow the connections from the webhook to the log.
-2. Inspect a node and start a simulated run. The simulator can deliberately fail a step. When that happens, the log records the failure and the run stops.
-3. Export a workflow as JSON. Changes saved in the app stay in that browser’s local storage.
+1. Choose **Carrier outage** and select **Run workflow**. The simulation reserves 3 of 12 units, leaves 9 available and stops before creating a shipment.
+2. Select **Retry shipping**. Only the shipping step repeats. The simulation creates one shipment and prepares an email receipt preview.
+3. **Run log** draws both attempts on one simulated time scale. Select the failed attempt and the successful retry to compare their inputs, outputs and inventory. Both belong to the same run.
+4. Choose **Low stock** and run again. The order goes on hold. Nothing is reserved or shipped.
 
-The email step is simulated. This demo sends no email and needs no database or background worker.
+## Two ways to explore
 
-## Features
+The **guided studio** opens in English and supports Arabic. Its six-step graph is fixed so you can compare outcomes by changing one input. The order desk tracks twelve fictional US orders. Eleven have sample results. Run history keeps the latest forty outcomes and resets on reload. Displayed durations are simulated, independent of playback speed.
 
-- **Visual Flow Editor**: Drag-and-drop interface built with React Flow
-- **Custom Node Types**: Trigger, Action, Logic, Transform, and Output nodes
-- **Node Configuration**: Right sidebar for editing node properties
-- **Mock Execution**: Simulated flow execution with real-time logs
-- **Import/Export**: Save and load flows as JSON files
-- **localStorage Persistence**: All data saved in browser storage
+The **flow library** opens an Arabic workspace for building your own graphs with React Flow. Connect steps, choose an IF branch, simulate failure at a specific node and export or import JSON. Workflows and the latest fifty results stay in browser storage when available. If storage is blocked, the library warns you and uses temporary memory.
 
-## Quick Start
+Both workspaces run in the browser. No messages or shipments are sent, no third-party APIs are called, and user-supplied code and expressions are never evaluated. Use fictional data only.
 
-```bash
-# Install dependencies
-npm install
+The outage is scripted: the first shipping attempt fails and the retry succeeds. A live system would also need durable state, an idempotency key on the carrier request, and reconciliation when a timeout leaves the outcome unknown.
 
-# Start development server
+## Engineering decisions
+
+| Design question | Implementation |
+| --- | --- |
+| How can a retry keep the reservation? | The [order engine](src/lib/fulfillment/engine.ts) retries the shipping transition on the existing state. The [session reducer](src/lib/fulfillment/session.ts) updates the original run. |
+| What did the system know at the time? | [The inspector](src/components/studio/Inspector.tsx) reconstructs an event from the recorded steps. It distinguishes projected data from recorded output. |
+| How do branches rejoin? | The [library planner](src/lib/plan-workflow.ts) waits for incoming decisions, visits a shared destination once and rejects cycles. |
+| What protects a draft? | [File validation](src/lib/workflow-file.ts) checks graph structure. The [storage adapter](src/lib/mock-db.ts) checks the last saved version before updating, and export never writes to storage. |
+
+## Run locally
+
+Use Node.js 22 or newer and npm. No credentials, database or queue are required.
+
+```sh
+npm ci
 npm run dev
-
-# Build for production
-npm run build
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [the studio](http://localhost:3000/), [the Arabic view](http://localhost:3000/?lang=ar) or [the free-form library](http://localhost:3000/library).
 
-## Tech Stack
+## Verify
 
-- **Next.js 14** - React framework with App Router
-- **React Flow** - Visual flow editor
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Styling
-- **localStorage** - Data persistence
-
-## Project Structure
-
-```
-flowforge-demo/
-├── src/
-│   ├── app/                    # Next.js pages
-│   │   ├── page.tsx           # Dashboard
-│   │   ├── editor/[id]/       # Flow editor
-│   │   ├── layout.tsx         # Root layout
-│   │   └── globals.css        # Global styles
-│   ├── components/
-│   │   ├── flow-editor/       # Editor components
-│   │   │   ├── FlowCanvas.tsx
-│   │   │   ├── FlowToolbar.tsx
-│   │   │   ├── NodePalette.tsx
-│   │   │   ├── NodeConfigPanel.tsx
-│   │   │   ├── ExecutionPanel.tsx
-│   │   │   ├── custom-nodes/  # Node components
-│   │   │   └── types.ts
-│   │   ├── DemoBadge.tsx
-│   │   └── ImportFlowDialog.tsx
-│   ├── data/
-│   │   ├── mock-flows.ts      # Sample flows
-│   │   ├── mock-runs.ts       # Sample execution history
-│   │   └── node-definitions.ts
-│   ├── lib/
-│   │   ├── mock-db.ts         # localStorage CRUD
-│   │   ├── mock-executor.ts   # Execution simulation
-│   │   └── utils.ts
-│   └── types/
-│       └── index.ts           # TypeScript definitions
-├── package.json
-├── tsconfig.json
-├── tailwind.config.js
-└── next.config.js
+```sh
+npm run check
+npx playwright install chromium
+npm run test:e2e
 ```
 
-## Available Nodes
+The check command runs ESLint, TypeScript, Node tests and a production build. The Playwright suite starts the built app on a separate local port and uses isolated browser contexts. Run `npm start` to inspect the production build yourself. [GitHub Actions](.github/workflows/ci.yml) runs the same checks on pull requests and on `main`.
 
-### Triggers
-- **Manual Trigger** - Start workflow manually
-- **Webhook Trigger** - Receive HTTP webhooks
-- **Schedule Trigger** - Run on schedule
-
-### Actions
-- **HTTP Request** - Make API calls
-- **Send Email** - Send emails via SMTP
-- **Slack Message** - Send Slack notifications
-
-### Logic
-- **If/Else** - Conditional branching
-- **Switch** - Multi-way branching
-- **Loop** - Iterate over data
-
-### Transform
-- **Set Variable** - Set data values
-- **JSON Transform** - Transform JSON data
-- **Code** - Custom JavaScript
-
-### Output
-- **Debug Log** - Log execution data
-
-## Demo Mode
-
-This is a demonstration version with the following characteristics:
-
-- **No Backend Required**: Everything runs client-side
-- **localStorage Persistence**: Data persists until browser storage is cleared
-- **Mock Execution**: Flow execution is simulated with realistic timing
-- **Sample Data**: Pre-loaded with example workflows
-
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| `Cmd/Ctrl + S` | Save flow |
-| `Delete/Backspace` | Delete selected node |
-| `Escape` | Deselect all |
+Built with Next.js, React, TypeScript, React Flow and Lucide. Font licenses are included in [public/fonts](public/fonts).
 
 ## License
 

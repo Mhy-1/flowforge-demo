@@ -70,7 +70,7 @@ export const sampleFlows: Flow[] = [
           category: 'output',
           icon: '📝',
           properties: {
-            message: 'تم إرسال رسالة الترحيب بنجاح',
+            message: 'رسالة الترحيب جاهزة للمعاينة',
             logLevel: 'info',
           },
         },
@@ -186,7 +186,7 @@ export const sampleFlows: Flow[] = [
           category: 'output',
           icon: '✅',
           properties: {
-            message: 'اكتملت مزامنة البيانات',
+            message: 'اكتملت معاينة المزامنة',
             logLevel: 'info',
           },
         },

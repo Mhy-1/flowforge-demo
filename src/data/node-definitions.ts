@@ -13,14 +13,12 @@ import type { NodeDefinition } from '@/types';
 export const manualTriggerNode: NodeDefinition = {
   id: 'manual-trigger',
   name: 'تشغيل يدوي',
-  description: 'يبدأ المسار يدوياً. استخدمه كنقطة بداية للمسارات التي يتم تشغيلها بواسطة المستخدم.',
+  description: 'ابدأ تجربة من زر التشغيل.',
   category: 'trigger',
   icon: '\u25b6\ufe0f',
   version: 1,
   inputs: [],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'passthrough',
@@ -44,14 +42,12 @@ export const manualTriggerNode: NodeDefinition = {
 export const webhookTriggerNode: NodeDefinition = {
   id: 'webhook-trigger',
   name: 'مشغل Webhook',
-  description: 'يبدأ المسار عند استلام Webhook. مفيد للتكاملات.',
+  description: 'حاكِ وصول بيانات Webhook دون إنشاء عنوان استقبال.',
   category: 'trigger',
   icon: '\ud83c\udf10',
   version: 1,
   inputs: [],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'path',
@@ -80,14 +76,12 @@ export const webhookTriggerNode: NodeDefinition = {
 export const scheduleTriggerNode: NodeDefinition = {
   id: 'schedule-trigger',
   name: 'جدولة',
-  description: 'يبدأ المسار وفق جدول زمني باستخدام صيغة cron.',
+  description: 'عاين إعدادات الجدولة دون تشغيل مهام في الخلفية.',
   category: 'trigger',
   icon: '\u23f0',
   version: 1,
   inputs: [],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'schedule',
@@ -115,16 +109,12 @@ export const scheduleTriggerNode: NodeDefinition = {
 export const httpRequestNode: NodeDefinition = {
   id: 'http-request',
   name: 'طلب HTTP',
-  description: 'يرسل طلبات HTTP إلى واجهات API والخدمات الخارجية.',
+  description: 'عاين طلب HTTP دون الاتصال بالخدمة.',
   category: 'action',
   icon: '\ud83c\udf10',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'method',
@@ -171,22 +161,18 @@ export const httpRequestNode: NodeDefinition = {
 export const aiCompletionNode: NodeDefinition = {
   id: 'ai-completion',
   name: 'إكمال AI',
-  description: 'توليد نص باستخدام نماذج الذكاء الاصطناعي.',
+  description: 'عاين خطوة ذكاء اصطناعي دون إرسال بيانات إلى نموذج.',
   category: 'action',
   icon: '\ud83e\udde0',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'model',
       displayName: 'النموذج',
       type: 'select',
-      description: 'نموذج AI المستخدم',
+      description: 'نموذج المحاكاة',
       default: 'gpt-4',
       options: [
         { name: 'GPT-4', value: 'gpt-4' },
@@ -198,7 +184,7 @@ export const aiCompletionNode: NodeDefinition = {
       name: 'prompt',
       displayName: 'الطلب',
       type: 'string',
-      description: 'الطلب المرسل إلى AI',
+      description: 'نص تجريبي محفوظ محليًا',
       required: true,
     },
     {
@@ -215,16 +201,12 @@ export const aiCompletionNode: NodeDefinition = {
 export const jsonTransformNode: NodeDefinition = {
   id: 'json-transform',
   name: 'تحويل JSON',
-  description: 'تحويل ومعالجة بيانات JSON.',
+  description: 'احفظ تعبير التحويل وعاين نتيجة تجريبية.',
   category: 'transform',
   icon: '\ud83d\udd04',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'expression',
@@ -241,22 +223,18 @@ export const jsonTransformNode: NodeDefinition = {
 export const codeNode: NodeDefinition = {
   id: 'code-node',
   name: 'كود',
-  description: 'تنفيذ كود JavaScript مخصص.',
+  description: 'احفظ الكود كإعداد للمحاكاة دون تنفيذه.',
   category: 'action',
   icon: '\ud83d\udcbb',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'code',
       displayName: 'كود JavaScript',
       type: 'code',
-      description: 'كود JavaScript مخصص للتنفيذ',
+      description: 'كود تجريبي للتوثيق فقط',
       required: true,
       placeholder: 'return items.map(item => ({ ...item, processed: true }));',
     },
@@ -271,43 +249,47 @@ export const codeNode: NodeDefinition = {
 export const ifNode: NodeDefinition = {
   id: 'if-node',
   name: 'شرط IF',
-  description: 'توجيه العناصر بناءً على شرط.',
+  description: 'اختر فرع نعم أو لا للمحاكاة.',
   category: 'logic',
   icon: '\ud83d\udd00',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
   outputs: [
     { id: 'true', type: 'output', label: 'صحيح', dataType: 'any' },
     { id: 'false', type: 'output', label: 'خطأ', dataType: 'any' },
   ],
   properties: [
     {
+      name: 'previewBranch',
+      displayName: 'الفرع التجريبي',
+      type: 'select',
+      options: [
+        { name: 'نعم', value: 'true' },
+        { name: 'لا', value: 'false' },
+      ],
+      default: 'true',
+    },
+    {
       name: 'condition',
       displayName: 'الشرط',
       type: 'string',
-      description: 'تعبير JavaScript يرجع صحيح/خطأ',
+      description: 'للتوثيق فقط. اختر الفرع التجريبي لتحديد نتيجة المحاكاة.',
       required: true,
       placeholder: 'data.status === "active"',
     },
   ],
-  defaults: { condition: '' },
+  defaults: { condition: '', previewBranch: 'true' },
 };
 
 export const switchNode: NodeDefinition = {
   id: 'switch-node',
   name: 'تبديل',
-  description: 'توجيه العناصر إلى مخرجات مختلفة بناءً على القيمة.',
+  description: 'وثّق الحالات. المخرج المشترك يمرّر المسار لكل الوصلات.',
   category: 'logic',
   icon: '\ud83d\udd00',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'field',
@@ -331,7 +313,7 @@ export const switchNode: NodeDefinition = {
 export const mergeNode: NodeDefinition = {
   id: 'merge-node',
   name: 'دمج',
-  description: 'دمج مدخلات متعددة في مخرج واحد.',
+  description: 'تنتظر الخطوة قرارات الفروع وتعمل مرة عند وصول أي فرع نشط.',
   category: 'logic',
   icon: '\ud83d\udd17',
   version: 1,
@@ -339,9 +321,7 @@ export const mergeNode: NodeDefinition = {
     { id: 'input1', type: 'input', label: 'المدخل 1', dataType: 'any' },
     { id: 'input2', type: 'input', label: 'المدخل 2', dataType: 'any' },
   ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'mode',
@@ -366,16 +346,12 @@ export const mergeNode: NodeDefinition = {
 export const consoleLogNode: NodeDefinition = {
   id: 'console-log',
   name: 'سجل التصحيح',
-  description: 'تسجيل البيانات للتصحيح والفحص.',
+  description: 'أضف خطوة تسجيل إلى المسار التجريبي.',
   category: 'output',
   icon: '\ud83d\udcdd',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'message',
@@ -411,16 +387,12 @@ export const consoleLogNode: NodeDefinition = {
 export const emailNode: NodeDefinition = {
   id: 'email-node',
   name: 'إرسال بريد',
-  description: 'إرسال إشعارات بالبريد الإلكتروني.',
+  description: 'عاين خطوة البريد دون إرسال رسالة.',
   category: 'output',
   icon: '\ud83d\udce7',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'to',
@@ -450,16 +422,12 @@ export const emailNode: NodeDefinition = {
 export const telegramNode: NodeDefinition = {
   id: 'telegram-node',
   name: 'إرسال تيليجرام',
-  description: 'إرسال رسائل عبر تيليجرام.',
+  description: 'حاكِ رسالة تيليجرام دون إرسالها.',
   category: 'output',
   icon: '\u2708\ufe0f',
   version: 1,
-  inputs: [
-    { id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true },
-  ],
-  outputs: [
-    { id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true },
-  ],
+  inputs: [{ id: 'input', type: 'input', label: 'المدخل', dataType: 'any', multiple: true }],
+  outputs: [{ id: 'output', type: 'output', label: 'المخرج', dataType: 'any', multiple: true }],
   properties: [
     {
       name: 'chatId',
@@ -516,19 +484,3 @@ export const allNodeDefinitions: NodeDefinition[] = [
   emailNode,
   telegramNode,
 ];
-
-/**
- * Get node definition by ID
- */
-export function getNodeDefinition(id: string): NodeDefinition | undefined {
-  return allNodeDefinitions.find(n => n.id === id);
-}
-
-/**
- * Get all node definitions as a Map
- */
-export function getNodeDefinitionsMap(): Map<string, NodeDefinition> {
-  const map = new Map<string, NodeDefinition>();
-  allNodeDefinitions.forEach(node => map.set(node.id, node));
-  return map;
-}

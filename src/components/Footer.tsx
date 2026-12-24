@@ -22,7 +22,7 @@ export function Footer() {
     <footer className="border-t border-border bg-surface py-4 px-6">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-xs font-medium">
+          <span className="bg-warning/15 text-warning px-2 py-1 rounded text-xs font-medium">
             نسخة تجريبية
           </span>
           <span className="text-sm text-text-muted">
