@@ -523,8 +523,11 @@ export class ParcelScene {
     const packed = clock ? clock + 300 : 0;
 
     const closing = next.closed && !before.closed;
+    const opening = before.closed && !next.closed;
     this.flaps.forEach((flap) => {
-      const delay = closing ? packed + (flap.axis === 'z' ? 0 : flap.sign < 0 ? 170 : 260) : 0;
+      // The long flaps lie on top: last to close, first to open.
+      const short = flap.axis === 'z';
+      const delay = closing ? packed + (short ? 0 : flap.sign < 0 ? 170 : 260) : opening && short ? 190 : 0;
       later(delay, () => (flap.spring.target = next.closed ? 0 : flap.open));
     });
     const now = performance.now();
@@ -574,6 +577,11 @@ export class ParcelScene {
     this.pitch.target = Math.max(-0.22, Math.min(0.3, pitch));
     if (this.calm) this.settle();
     this.wake();
+  }
+
+  /** A small lean toward the pointer. Whoever asked for less motion gets none that they did not start. */
+  lean(x: number, y: number) {
+    if (!this.calm) this.turn(x * 0.3, y * 0.12);
   }
 
   private springs(): Spring[] {
