@@ -118,7 +118,8 @@ export default function DashboardPage() {
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('ar-SA', {
+    // Named, because Safari takes the Hijri calendar for ar-SA and the other browsers do not.
+    return date.toLocaleDateString('ar-SA-u-ca-gregory', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
